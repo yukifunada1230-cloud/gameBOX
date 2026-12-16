@@ -136,17 +136,111 @@ function recording(index){
  for(let i=0;i<a.length;i++)a[i]=table[bytes.charCodeAt(i)];
  decoded.set(index,buf);return buf
 }
-const notes=[1.035,.945,1.143,1.026,.932,1.075,1.05];
-function catSound(id){
- if(id!==6)return recording([0,1,3,4,2,5][id]);
- if(!decoded.has(7)){
-  const a=recording(5),b=recording(3),gap=1380;
-  const both=ac.createBuffer(1,a.length+gap+b.length,16000);
-  both.getChannelData(0).set(a.getChannelData(0));
-  both.getChannelData(0).set(b.getChannelData(0),a.length+gap);
-  decoded.set(7,both)
+// Each kitten keeps a leading voice and a second take for the ends of phrases.
+// Core sample, alternate, pitch in semitones, syllable stretch, space, vibrato, brightness.
+const cast=[
+ [0,3, 2.0,1.00,1.00,5.1,.80], [1,4,-.2,1.12,1.12,4.3,.69],
+ [3,5, 3.5,.86,.83,7.3,.85], [4,1,1.3,1.07,1.22,4.7,.61],
+ [2,4,-1.3,1.04,1.18,6.2,.60], [5,0,2.7,.91,.76,7.9,.79],
+ [3,1,.8,.98,.90,5.9,.72]
+];
+// Duration in ms, melodic contour in semitones, gap after the syllable,
+// second take, relative loudness, source offset, vibrato depth.
+const syllables={
+ melt:[1040,[-2,1.4,2,.8,0,-2.2,-4],75,0,1,0,.56],
+ love:[930,[-1,2.4,1,.3,1.2,-1,-3],70,1,.95,0,.39],
+ hum:[490,[0,1,.3,-1,-3],108,1,.77,.18,.48],
+ rub:[710,[-1.5,.6,2.1,1,-2.3],90,0,.94,.04,.65],
+ ask:[372,[-2,.2,2,5.4],116,0,1],
+ insist:[503,[-1.2,.2,2.8,4.7],80,1,.94],
+ please:[592,[-2,0,1.4,1,3,4.6],100,0,1],
+ pip:[188,[.5,3.3,4.9],98,0,.88,.035],
+ peep:[246,[4.2,5,2.8,-.5],95,1,.85],
+ hop:[310,[1,5.2,5.6,2,-1.8],72,0,1,.01],
+ catch:[434,[-1,4.7,3,-2,-3],89,1,.97,.05],
+ pop:[231,[-2,.1,3.6],138,1,.77,.05],
+ splash:[653,[.5,3.4,.2,-2.6,.1,2.1,-1],100,0,.91,.03,.82],
+ soak:[803,[1.3,2,-.8,-1,1,-1,-3],85,1,.87,.02,.72],
+ call:[686,[-1.8,1,3.8,3.5,1.6,2.6],156,0,.99,0,.24],
+ look:[352,[0,-.2,2,4.2],214,1,.81,.025],
+ breeze:[552,[2,2.6,1,1.9,-1],94,1,.92,0,.32],
+ yawn:[1290,[-4.1,-1.9,-1.2,-2,-3.4,-5.1,-7.7],138,0,.81,0,.21],
+ drowse:[928,[-1.7,-1.2,-2,-3,-4.5,-6],150,1,.8,.02,.17],
+ sigh:[548,[-2,-2.4,-3.4,-5.4],148,0,.64,.2,.15],
+ hello:[468,[-1,2,4,3,1.2],93,0,.95],
+ echo:[315,[1.7,2.6,1.2,-.8],95,1,.86],
+ sing:[593,[.6,3.2,1.8,4.3,3.6,.3],70,0,.96,0,.35],
+ yum:[572,[1.5,1.1,.5,-2,-2.5],132,0,.95,.08,.52],
+ trill:[353,[.4,2.6,1.3,3.8,2],83,1,.85,.03,.78]
+};
+// Cycle independent takes for every cat and occasion. A second tap never repeats a line.
+const phrases={
+ stroke:['melt','hum rub','love hum'],food:['ask insist','pip please','ask pip insist'],
+ play:['pip hop','hop peep pip','peep catch'],bath:['pop splash','soak pop','splash hum'],
+ walk:['call','look breeze','call look'],sleep:['yawn','drowse sigh','sigh drowse'],
+ invite:['hello echo','pip sing','trill hello'],answer:['echo hello','hello pip','pip pip echo'],
+ nuzzle:['hum love','rub','hum hum'],full:['yum hum','hum','rub yum'],
+ pounce:['hop','pip catch','peep hop'],roll:['pip pip','peep trill','hop echo'],
+ bubbles:['pop pop','pop soak','trill pop'],scenery:['look','pip look','breeze'],
+ dream:['sigh','hum','drowse'],welcome:['hello love','hello trill','sing echo'],
+ tap:['hello','ask echo','hum pip','sing'],name:['ask hello','hello peep trill','sing'],
+ dress:['trill sing','peep hello','echo trill'],gift:['pip pip sing','hop trill','sing peep'],
+ letter:['breeze hum','hum hello','echo love'],again:['hello peep','trill','pip echo']
+};
+const sceneLines=['stroke','food','play','bath','walk','sleep','invite'];
+const turns=new Map();
+function chooseTake(id,key){
+ const k=id+':'+key,n=turns.get(k)||0,i=n%phrases[key].length;
+ turns.set(k,n+1);return i
+}
+function voiceLine(id,key,take){
+ const [lead,alt,pitch,pace,spacing,vibrato,bright]=cast[id];
+ const words=phrases[key][take].split(' '),segments=[];
+ const rate=16000;
+ let total=0;
+ for(let j=0;j<words.length;j++){
+  const [ms,bend,gap,other=0,volume=1,offset=0,wobble=.12]=syllables[words[j]];
+  // A long held note needs a longer take than a short chirp.
+  let sample=other?alt:lead;
+  if(ms>680&&sample===5)sample=0;
+  const a=recording(sample).getChannelData(0);
+  const ratio=pace*(1+.035*sin(id*2.2+j*1.6+take*2.5));
+  const n=Math.round(ms*16*ratio);
+  const data=new Float32Array(n);
+  const onset=[0,.039,.025,.093,0,.218][sample]+(key==='sleep'?.048:0);
+  let pos=(onset+offset*(1-onset))*(a.length-2),y=0,prev=0,len=0;
+  const soft=key==='sleep'||key==='dream',tone=soft?bright*.51:bright*.94;
+  for(let i=0;i<n&&pos<a.length-2;i++){
+   const t=i/n,x=t*(bend.length-1),k=x|0,f=x-k;
+   const melody=bend[k]+(bend[k+1]-bend[k])*f*f*(3-2*f);
+   const vibratoAmt=wobble*min(1,t*3)*sin(2*PI*i*vibrato/rate);
+   const accent=.65*sin(2.2*id+take*1.6+j*1.9)+.66*cos(id*1.36)*sin(PI*t);
+   const step=2**((pitch+melody+vibratoAmt+accent)/12);
+   const l=pos|0;
+   const v=a[l]+(a[l+1]-a[l])*(pos-l);
+   y+=tone*(v-y);prev+=tone*(y-prev);
+   data[i]=prev;pos+=step;len++
+  }
+  const attack=soft?.17:ms<480?.105:.067,release=soft?.47:ms>650?.285:.32;
+  let energy=0;
+  for(let i=0;i<len;i++)energy+=data[i]*data[i];
+  const boost=clamp(.372/Math.sqrt(energy/max(1,len)+.00001),.86,2.45);
+  for(let i=0;i<len;i++){
+   const t=i/len,env=sin(PI/2*min(1,t/attack,(1-t)/release))**2;
+   data[i]=.96*volume*env*Math.tanh(data[i]*boost*1.18)
+  }
+  segments.push({data,len,start:total});total+=len;
+  if(j<words.length-1)total+=Math.round(gap*16*spacing)
  }
- return decoded.get(7)
+ const buffer=ac.createBuffer(1,total,rate),wave=buffer.getChannelData(0);
+ for(const s of segments)wave.set(s.data.subarray(0,s.len),s.start);
+ // Follow the real syllables, including closed-mouth pauses between them.
+ const mouth=[];
+ for(let i=0;i<total;i+=320){
+  let energy=0;for(let j=i;j<min(i+320,total);j++)energy+=wave[j]*wave[j];
+  mouth.push(min(1,Math.sqrt(energy/320)*2.8))
+ }
+ return {buffer,mouth}
 }
 let purr=null,bgm;
 function endPurr(){
@@ -177,18 +271,18 @@ function hush(){
  }
  music.gain.cancelScheduledValues(now);music.gain.setTargetAtTime(1,now,.09)
 }
-function meow(id=S.partner,rate=1,volume=.86){
+function meow(id=S.partner,key='tap',volume=.86){
  if(S.muted||document.hidden)return;
  if(!ac||ac.state!=='running')audio();
  if(!ac||!gain||!music)return;
  try{
   const src=ac.createBufferSource(),level=ac.createGain();
-  src.buffer=catSound(id);rate*=notes[id];src.playbackRate.value=rate;level.gain.value=min(.979,volume*1.1);
+  const line=voiceLine(id,key,chooseTake(id,key));src.buffer=line.buffer;level.gain.value=min(.979,volume*1.1);
   src.connect(level);level.connect(gain);
   hush();
-  const start=ac.currentTime,d=src.buffer.duration/rate;
+  const start=ac.currentTime,d=src.buffer.duration;
   mixPurr(start,d);music.gain.setTargetAtTime(.13,start,.021);music.gain.setTargetAtTime(1,start+d*.88,.15);
-  cry={id,src,level,start,d};src.onended=()=>{if(cry?.src===src)cry=null;src.disconnect();level.disconnect()};
+  cry={id,src,level,start,d,mouth:line.mouth};src.onended=()=>{if(cry?.src===src)cry=null;src.disconnect();level.disconnect()};
   src.start(start)
  }catch(e){console.warn('voice',e.name)}
 }
@@ -196,24 +290,24 @@ function vocalPose(k,id){
  if(!cry||cry.id!==id||S.muted)return;
  let u=(ac.currentTime-cry.start)/cry.d;
  if(u<0||u>1)return;
- let a=Math.pow(sin(PI*u),.68);
+ const ix=Math.floor(u*cry.mouth.length);let a=cry.mouth[ix]||0;
  k.jaw.scale.y=max(k.jaw.scale.y,1.58*a);k.jaw.position.y-=.038*a;
  k.head.rotation.x-=.075*a
 }
-const greetingRates=[.99,1.035,1.12,.95,1.08,.88,1.11];
 let cueIndex=0;
+// The meal ending and the shift from wand to yarn are triggered by the animation.
 const cues=[
- [[4.46,.96],[9.15,1.03]],
+ [[4.32,'nuzzle'],[9.18,'nuzzle']],
  [],
- [[2.9,1.26],[8.96,1.09]],
- [[4.9,.96],[9.35,.87]],
- [[3.64,1.18],[8.23,1.02]],
- [],
- [[1.85,1,true],[4.33,1.14],[6.12,1.08,true],[8.76,1],[10.24,1.12,true]]
+ [[2.7,'pounce'],[8.97,'pounce']],
+ [[4.43,'bubbles'],[8.83,'bubbles']],
+ [[3.64,'scenery'],[8.23,'scenery']],
+ [[7.55,'dream']],
+ [[1.64,'answer',true],[4.1,'invite'],[5.87,'answer',true],[8.3,'invite'],[10.08,'answer',true]]
 ];
 function replies(t,hero,guest){
  const cue=cues[mode][cueIndex];if(!cue||t<cue[0])return;
- cueIndex++;if(t-cue[0]<.55)meow(cue[2]?guest:hero,cue[1],.74)
+ cueIndex++;if(t-cue[0]<.7)meow(cue[2]?guest:hero,cue[1],mode===5?.51:.78)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){endPurr();hush()}else if(mode===0)petSound()});
 document.addEventListener('pointerdown',()=>{if(started&&!S.muted&&ac&&ac.state!=='running')ac.resume().catch(()=>{})},{passive:true});
@@ -225,11 +319,11 @@ function audio(){
  if(n)tone(n,n,1,.035,'sine',0,bgm);if(beat%4===1)tone([262,220,196,175][Math.floor((beat-1)%16/4)],196,1.65,.021,'sine',0,bgm);
 
  if(mode===5&&beat%5===0){tone(167,228,1.18,.04,'triangle');tone(218,139,1.25,.038,'sine',1.16)}
- if(mode===3)tone(520,1080,.159,.042);if(mode===1&&elapsed<9)tone(241,80,.108,.059,'triangle')
+ if(mode===3)tone(520,1080,.159,.042);if(mode===1&&elapsed>1.6&&elapsed<9)tone(241,80,.108,.059,'triangle')
  },525)}
  if(S.muted){hush();endPurr()}bgm.gain.value=S.noMusic?0:1;gain.gain.value=S.muted?0:1;ac.resume().catch(()=>{})}catch{}
 }
-$('sound').onclick=()=>{S.muted=!S.muted;audio();save();hud();if(!S.muted){petSound();meow()}};
+$('sound').onclick=()=>{S.muted=!S.muted;audio();save();hud();if(!S.muted){petSound();meow(S.partner,mode<0?'again':sceneLines[mode],mode===5?.69:.87)}};
 $('musicToggle').onclick=()=>{
  S.noMusic=!S.noMusic;audio();save();hud();
  if(mode<0)say(S.noMusic?'おんがく オフ　ねこの こえは 🔊':'おんがく オン ♪')
@@ -248,7 +342,7 @@ function hud(){
  document.documentElement.style.setProperty('--dock',$('dock').offsetHeight+'px')
 }
 function add(h){let n=count();S.hearts=min(999999,S.hearts+h);save();hud();say(count()>n?nameOf(n)+'が あそびにきたよ！':'♥ +'+h+'　'+nameOf(S.partner)+'は ごきげん！');tone(660,660,.37,.1);tone(990,990,.54,.087,'sine',.14)}
-function begin(){$('home').hidden=$('sound').hidden=$('musicToggle').hidden=false;hud();say();audio();meow();if(!render&&$('notice').hidden){$('notice').hidden=false;$('notice').textContent='3Dの おへやを じゅんびちゅう…'}}
+function begin(){$('home').hidden=$('sound').hidden=$('musicToggle').hidden=false;hud();say();audio();meow(S.partner,'welcome');if(!render&&$('notice').hidden){$('notice').hidden=false;$('notice').textContent='3Dの おへやを じゅんびちゅう…'}}
 function button(p,s,fn,cls=''){let b=document.createElement('button');b.className=cls;b.textContent=s;b.onclick=fn;p.append(b);return b}
 function pop(title,msg){
  $('caption').textContent=title;let d=$('content');d.replaceChildren();if(msg){let t=document.createElement('p');t.textContent=msg;d.append(t)}
@@ -257,21 +351,21 @@ function pop(title,msg){
 const closePop=()=>$('pop').close();$('close').onclick=closePop;
 $('rename').onclick=()=>{
  let p=pop('メインねこの なまえ','８もじまで つけられるよ'),i=document.createElement('input');i.maxLength=16;i.value=S.name;i.setAttribute('aria-label','なまえ');p.append(i);
- let apply=()=>{S.name=clean(i.value)||S.name;S.partner=0;save();say(S.name+'だよ！ よろしくにゃ');closePop();meow()};
+ let apply=()=>{S.name=clean(i.value)||S.name;S.partner=0;save();say(S.name+'だよ！ よろしくにゃ');closePop();meow(0,'name')};
  button(p,'ほぞん',apply,'yes');i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)apply()};i.focus();i.select()
 };
 $('dress').onclick=()=>{let p=pop('きせかえ',nameOf(S.partner)+'に にあうかな？');outfits.forEach((s,i)=>{
- let need=prices[i]-S.hearts;let b=button(p,s+(need>0?' あと♥'+need:''),()=>{S.acc=i;save();say('かわいいにゃ？');closePop();meow()},i===S.acc?'yes':'');b.disabled=need>0
+ let need=prices[i]-S.hearts;let b=button(p,s+(need>0?' あと♥'+need:''),()=>{S.acc=i;save();say('かわいいにゃ？');closePop();meow(S.partner,'dress')},i===S.acc?'yes':'');b.disabled=need>0
 })};
 $('gift').onclick=()=>{let d=day(),got=S.days.includes(d);if(!got){S.days=[...S.days.slice(-44),d];add(3)}
- meow(S.partner,1.15);pop('🎁 まいにち ギフト',got?'きょうは もらったよ。\nまた あしたね！':'ハートを ３こ もらったよ！\nまた あしたも あそぼうね。')};
-$('mail').onclick=()=>{let a=letters.filter(l=>l[0]<=S.hearts);S.opened=a.length;save();hud();meow(0,.96);pop('💌 '+S.name+'より',a.reverse().map(l=>l[1]).join('\n　♡　\n'))};
+ meow(S.partner,'gift');pop('🎁 まいにち ギフト',got?'きょうは もらったよ。\nまた あしたね！':'ハートを ３こ もらったよ！\nまた あしたも あそぼうね。')};
+$('mail').onclick=()=>{let a=letters.filter(l=>l[0]<=S.hearts);S.opened=a.length;save();hud();meow(0,'letter');pop('💌 '+S.name+'より',a.reverse().map(l=>l[1]).join('\n　♡　\n'))};
 function startGame(i){
  if(mode!==-1||!started||performance.now()<lock)return;if(!ready){say('3Dを よみこんでから あそぼう！');return}
  mode=i;elapsed=0;sceneStart=performance.now();angle=0;pitch=.21;
  $('home').hidden=true;$('scene').hidden=$('back').hidden=$('status').hidden=false;
  $('title').textContent=games[i];$('status').textContent=lines[i];$('time').style.width='0%';$('sleep').hidden=i!==5;
- cueIndex=0;if(!ac||ac.state!=='running')audio();if(i===0)petSound();meow(S.partner,greetingRates[i],i===5?.56:.91)
+ cueIndex=0;if(!ac||ac.state!=='running')audio();if(i===0)petSound();meow(S.partner,sceneLines[i],i===5?.73:.91)
 }
 function finish(){
  if(mode<0)return;let reward=elapsed>=11.95?5:elapsed>=.7?2:0;
@@ -651,14 +745,14 @@ function step(ms){
    zoom=3.31;facing=-.23
   }
   if(mode===1){
-   let bite=(1-cos(7*p))/2,down=min(1,p*1.39)*clamp(10-p,0,1);
+   let bite=(1-cos(7*p))/2,down=clamp((p-1.13)*1.72,0,1)*clamp(10-p,0,1);
    pose(c,p,0,0,p>9.85||bite>.94);
    head.position.set(0,1.29-down*(.197+.083*bite),.48+down*.462);head.rotation.set(down*(.56+.145*bite)-.16,0,0);
    jaw.scale.y=down*(.34+1.28*bite)+.19;
    jaw.position.y=-.24-.024*bite;
-   torso.rotation.x=.18*down;bits.forEach((b,i)=>b.visible=p<i*.39+1.15);
+   torso.rotation.x=.18*down;bits.forEach((b,i)=>b.visible=p<i*.361+1.87);
    facing=1.09;tilt=-.017;cz=.64;
-   if(p>9.9&&last<1){last=1;meow(hero,.91);$('status').textContent='ぺろり！ おなか いっぱいにゃ♡'}
+   if(p>9.9&&last<1){last=1;meow(hero,'full');$('status').textContent='ぺろり！ おなか いっぱいにゃ♡'}
   }
   if(mode===2){
    let chase=p>=6,u=chase?p-6:p,a=PI*u,hop=chase?0:.699*max(0,sin(a*2-.67))**2;
@@ -670,7 +764,7 @@ function step(ms){
    root.rotation.y=chase?.65*cos((u-.24)*PI*.67):.34*sin(a);
    head.rotation.x=chase?.31:-.24;head.rotation.y=.17*cos(a);legs[1].rotation.x-=hop*1.82;legs[3].rotation.x-=hop*1.82;
    zoom=4.75;cy=1.31;facing=-.29;tilt=.11;
-   if(chase&&last<1){last=1;$('status').textContent='ころころ まてまて〜！';meow(hero,1.19)}
+   if(chase&&last<1){last=1;$('status').textContent='ころころ まてまて〜！';meow(hero,'roll')}
   }
   if(mode===3){
    pose(c,p,0,0,true);body.position.y=.32+.036*sin(p*2);head.rotation.z=.145*beat;
