@@ -49,7 +49,10 @@ button,input,#start,dialog{pointer-events:auto}
 #labels{inset:0}
 .tag{position:absolute;translate:-50% -100%;border-radius:16px;font-size:13px;padding:4px 10px;white-space:nowrap;min-height:30px}
 .tag:before{content:'';position:absolute;inset:-6px}
-.tag.active{color:#fff;background:#f6726b}
+.tag.active{color:#fff;background:#f6726b;min-height:32px;max-width:56vw;overflow:hidden;text-overflow:ellipsis}
+.tag.active:after{content:'✎';margin-left:5px;font-size:15px;color:#fff}
+#say{width:max-content;max-width:96vw;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.65vw,17px);padding-inline:9px}
+#pop input{font-size:18px;margin-bottom:9px}
 #activity{padding:9px 16px;border-radius:24px;text-align:center}
 #back{position:fixed;bottom:var(--bt);left:50%;translate:-50%;border-radius:28px;padding:14px 24px;font-size:18px;white-space:nowrap}
 #sleep{left:66%;top:33%;font-size:34px}
@@ -96,6 +99,10 @@ dialog .yes{background:#fc756b;color:white}
  #pop .entry{padding:6px}#pop #close{padding:9px 15px}
  #pop .stamps button,#pop .stamps span{width:43px;height:43px}
 }
+@media(orientation:landscape) and (max-height:600px){.tag.compact{max-width:13.5%}}
+.tag.compact.long{font-size:clamp(10px,2.7vw,12px);padding:1px 2px;letter-spacing:-.02em;white-space:normal;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere;border-color:var(--fur)}
+.tag.compact.long:before{display:none}
+@media(orientation:landscape) and (max-height:600px){.tag.compact.long{font-size:10px}#say{max-width:58vw}}
 </style></head>
 <body>
 <div id="view"></div>
@@ -123,14 +130,17 @@ let render,started=false;
 $('start').onclick=()=>{if(started)return;started=true;$('start').hidden=true;begin()};
 const key='neko-osewa-v2',friends=['','ぎんちゃん','ちゃちゃ','くりーむ','くろすけ','みけちゃん','そら'],needs=[0,6,15,27,42,60,84],outfits=['なし','🎀 リボン','🌸 おはな','👑 おうかん','⭐ おほしさま'],prices=[0,0,9,24,48];
 const games=['なでなで','ごはん','あそぶ','おふろ','おさんぽ','ねんね','おともだちとあそぶ'],lines=['そこそこ、きもちいいにゃ','もぐもぐ、おいしいにゃ','つかまえるにゃ！','あわあわ ふわふわ〜','おはな、みつけたにゃ','すぅ… すぅ…','いっしょに ぴょん！'];
-const letters=[[0,'きょうから ずっと いっしょだね！\nなでなで だいすき。'],[6,'おともだちが きたよ！\nなまえを タップしてみてね。'],[15,'まいにち わくわく。\nこんどは なにして あそぶ？'],[30,'いつも おせわしてくれて\nありがとうにゃ。'],[60,'にぎやかに なってきたね。\nみんなと おひるね しよう！'],[84,'みんな そろったよ！\nずーっと なかよしだよ。']];
+const letters=[[0,'きょうから ずっと いっしょだね！\nなでなで だいすき。'],[6,'おともだちが きたよ！\nなまえで えらんでね。\nピンクの なまえを おすと かえられるよ。'],[15,'まいにち わくわく。\nこんどは なにして あそぶ？'],[30,'いつも おせわしてくれて\nありがとうにゃ。'],[60,'にぎやかに なってきたね。\nみんなと おひるね しよう！'],[84,'みんな そろったよ！\nずーっと なかよしだよ。']];
 function clean(s){return typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,8).join(''):''}
 function read(k){try{let a=JSON.parse(localStorage.getItem(k));return a&&a.v===(k===key?2:1)?a:null}catch{return null}}
 const old=read(key)||read('neko-osewa-v1')||{};
 const int=(x,n)=>Number.isSafeInteger(x)&&x>=0&&x<=n?x:0;
 let S={v:2,name:clean(old.name)||'ももちゃん',hearts:int(old.hearts,999999),muted:old.muted===true,noMusic:old.noMusic===true,partner:int(old.v===1?['main','gray','brown','cream','black','calico'].indexOf(old.partner):old.partner,6),acc:int(old.v===1?['none','ribbon','flower','crown','star'].indexOf(old.acc):old.acc,4),opened:int(old.opened,6),days:(Array.isArray(old.days)?old.days:[old.lastDaily]).filter(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)).slice(-45)};
 if(needs[S.partner]>S.hearts)S.partner=0;if(prices[S.acc]>S.hearts)S.acc=0;
-const count=()=>needs.filter(n=>n<=S.hearts).length,nameOf=i=>i?friends[i]:S.name;
+// Keep the original main name and key so older saves open unchanged.
+S.friendNames=friends.slice(1).map((fallback,j)=>
+ (Array.isArray(old.friendNames)&&clean(old.friendNames[j]))||fallback);
+const count=()=>needs.filter(n=>n<=S.hearts).length,nameOf=i=>i?S.friendNames[i-1]:S.name;
 function day(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function save(){try{localStorage.setItem(key,JSON.stringify(S));$('warning').hidden=true}catch{$('warning').hidden=false}}
 let ac,gain,beat=0;
@@ -391,6 +401,9 @@ const diary=new Map();
 if(Array.isArray(old.book))for(const e of old.book){
  if(Array.isArray(e)&&typeof e[0]==='string'&&/^\d{4}-\d\d-\d\d$/.test(e[0])&&[e[1],e[2]].every(n=>Number.isInteger(n)&&n>=0&&n<7))diary.set(e[0],[e[1],e[2]])
 }
+// Carry the validated album into every save, including a name change after reload.
+function syncBook(){S.book=Array.from(diary,([d,[g,k]])=>[d,g,k])}
+syncBook();
 function requestOf(date){return ((Math.floor(Date.parse(date+'T00:00:00Z')/86400000)%7+7)%7)||0}
 function albumTag(){
  const entry=diary.get(dayShown),i=entry?entry[0]:requestOf(dayShown);
@@ -400,7 +413,7 @@ let pendingDay='',playmate=1,visits=0;
 function collect(i){
  if(diary.has(pendingDay)||i!==requestOf(pendingDay))return false;
  diary.set(pendingDay,[i,S.partner]);
- S.book=Array.from(diary,([d,[g,k]])=>[d,g,k]);
+ syncBook();
  return true
 }
 $('book').onclick=()=>{
@@ -434,11 +447,30 @@ $('book').onclick=()=>{
  }
  show(num)
 };
-$('rename').onclick=()=>{
- let p=pop('メインねこの なまえ','８もじまで つけられるよ'),i=document.createElement('input');i.maxLength=16;i.value=S.name;i.setAttribute('aria-label','なまえ');p.append(i);
- let apply=()=>{S.name=clean(i.value)||S.name;S.partner=0;save();say(S.name+'だよ！ よろしくにゃ');closePop();meow(0,'name')};
- button(p,'ほぞん',apply,'yes');i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)apply()};i.focus();i.select()
-};
+function renamePartner(){
+ if(!started||mode!==-1||$('pop').open)return;
+ const id=S.partner,was=nameOf(id);
+ const p=pop('✏️ '+was+'の なまえ','８もじまで つけられるよ');
+ const input=document.createElement('input'),hint=p.querySelector('p');
+ input.value=was;input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='done';
+ input.setAttribute('aria-label','なまえ');hint.setAttribute('aria-live','polite');p.append(input);
+ function apply(){
+  if(!$('pop').open||S.partner!==id)return;
+  const value=clean(input.value);
+  if(!value||Array.from(input.value.trim()).length>8){
+   hint.textContent=value?'８もじまでに してね':'なまえを いれてね';
+   input.focus();return
+  }
+  if(id===0)S.name=value;else S.friendNames[id-1]=value;
+  save();closePop();say(nameOf(id)+'だよ！ よろしくにゃ');meow(id,'name')
+ }
+ button(p,'ほぞん',apply,'yes');
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();apply()}
+ };
+ input.focus();input.select()
+}
+$('rename').onclick=renamePartner;
 $('dress').onclick=()=>{let p=pop('きせかえ',nameOf(S.partner)+'に にあうかな？');outfits.forEach((s,i)=>{
  let need=prices[i]-S.hearts;let b=button(p,s+(need>0?' あと♥'+need:''),()=>{S.acc=i;save();say('かわいいにゃ？');closePop();meow(S.partner,'dress')},i===S.acc?'yes':'');b.disabled=need>0
 })};
@@ -862,8 +894,12 @@ cv.onpointerup=e=>{
  while(o&&o.parent!==scene)o=o.parent;let i=cats.findIndex(c=>c.root===o);if(i>=0)select(i)}
 };
 function label(i,c,active){
- let b=labels[i];if(!b){b=labels[i]=button($('labels'),nameOf(i),()=>select(i),'tag')}
- if(b.textContent!==nameOf(i))b.textContent=nameOf(i);
+ let b=labels[i];if(!b){b=labels[i]=button($('labels'),nameOf(i),()=>i===S.partner?renamePartner():select(i),'tag')}
+ if(!b.hasAttribute('aria-label')||b.textContent!==nameOf(i)||b.classList.contains('active')!==active){
+  b.textContent=nameOf(i);
+  b.classList.toggle('long',Array.from(nameOf(i)).length>=7);
+  b.setAttribute('aria-label',nameOf(i)+(active?'の なまえを かえる':'を えらぶ'))
+ }
  b.classList.toggle('active',active);
  let compact=count()>=2&&!active;
  b.classList.toggle('compact',compact);
@@ -875,7 +911,8 @@ function label(i,c,active){
   return
  }
  let pt=V(0,2.42,0).applyMatrix4(c.root.matrixWorld).project(cam);
- b.style.left=clamp((1+pt.x)*W*.5,55,W-55)+'px';b.style.top=clamp((1-pt.y)*H*.5,W>H?99:(H<=670?146:154),H-$('dock').offsetHeight-65)+'px';
+ const margin=min(W*.5,b.offsetWidth*.5+8);
+ b.style.left=clamp((1+pt.x)*W*.5,margin,W-margin)+'px';b.style.top=clamp((1-pt.y)*H*.5,W>H?99:(H<=670?146:154),H-$('dock').offsetHeight-65)+'px';
 }
 
 let last=-1,clock=0,prev=performance.now(),lastMode=-2;
