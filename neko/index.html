@@ -699,7 +699,7 @@ function react(k,id,t,r){
   head.position.y+=.07*nod*v;joy=.74+.26*v;smile=1
  }else if(mode===4){
   head.rotation.y+=.33*side*v;head.rotation.x-=.17*v;
-  body.position.y+=.048*abs(sin(t*8));wide=.5*v;wink=.82*hug*min(1,age*1.45)
+  wide=.5*v;wink=.82*hug*min(1,age*1.45)
  }else if(sleeping){
   let breath=sin(t*2.65);
   head.rotation.x-=.25*v;head.position.y+=.105*v;
@@ -712,7 +712,7 @@ function react(k,id,t,r){
  // Personal habits remain recognizable even with another kitten in the lead.
  if(id===0){head.rotation.z+=.13*v*nod;if(close)head.position.z+=.12*hug}
  if(id===1){head.rotation.x+=.22*v;smile=max(smile,hug*min(1,age*1.8));paw*=.36}
- if(id===2&&!soft&&!full){body.position.y+=spring*v*abs(sin(age*5));paw*=1.4}
+ if(id===2&&mode!==4&&!soft&&!full){body.position.y+=spring*v*abs(sin(age*5));paw*=1.4}
  if(id===3){knead=max(knead,hug);head.rotation.z-=.13*hug;smile=max(smile,hug*.89)}
  if(id===4){head.position.z+=(close?.24:.09)*v;head.rotation.x+=.21*v*nod}
  if(id===5&&!soft&&!full){wink=max(wink,hug);smile=0;paw=max(paw,1.15*v)}
@@ -726,8 +726,8 @@ function react(k,id,t,r){
   e.scale.x=1+.066*wide;e.scale.y*=1+.098*wide;
   e.visible=e.visible&&e.scale.y>.57;k.lids[j].visible=!e.visible;
   blush.scale.set(.097+.048*joy,.046+.039*joy,.032+.017*joy);
-  const press=knead*(.5+.5*sin(t*7+j*PI));
-  const lift=paw*(s===side?1:id===2?.92:.1);
+  const press=mode===4?0:knead*(.5+.5*sin(t*7+j*PI));
+  const lift=mode===4?0:paw*(s===side?1:id===2?.92:.1);
   leg.rotation.x-=.6*press+1.1*lift;leg.position.y+=.09*press+.13*lift;
   leg.rotation.z=s*(.13*press+.29*lift);
   const token=k.hearts[j],u=(age-j*.26)/1.36;
@@ -830,7 +830,7 @@ egg(duck,0xff8534,-.191,.122,.083,.123,.052,.107);egg(duck,ink,-.1,.211,.133,.02
 let bubbles=[];const soap=new T.MeshStandardMaterial({color:0xeeffff,roughness:.15,transparent:true,opacity:.48});
 for(let j=0;j<12;j++){let a=group(bath);egg(a,soap,0,0,0,.11);egg(a,glint,-.032,.052,.079,.022);bubbles.push(a)}
 bed(nest,0,0);nest.scale.set(1.14,1,1.2);bake(nest);
-box(park,0xa3da77,0,-.138,0,55,.24,60,0);box(park,0xf6d49d,0,-.053,0,2.81,.114,60,0);
+box(park,0xa3da77,0,-.138,0,55,.24,80,0);box(park,0xf6d49d,0,-.053,0,2.81,.114,80,0);
 const rows=[];
 function flower(p,x,y,z,c){
  line(p,0x529954,.02,[x,y,z],[x+.03,y+.264,z]);
@@ -846,7 +846,37 @@ for(let i=0;i<6;i++){
  egg(grove,0x85c860,s*5,.2,-1.3*s,2.35,.93,2.55);
  bake(grove);for(let j=0;j<4;j++)flower(row,s*(1.56+.25*cos(i+j)),0,j-1.5,[milk,pink,0xca90ff][(i+j)%3])
  }
- bake(row)
+ // Fixed roadside details give a visible reference for each step.
+ for(let s of [-1,1]){
+  const x=s*(.91+.25*sin(i*4+s)),z=1.39*sin(i*2.6+s);
+  egg(row,0xe8b97e,x,.003,z,.098,.014,.065);
+  egg(row,0xffe7b7,x+.12*s,.003,z+.135,.051,.012,.045)
+ }
+ bake(row);
+ row.position.z=4*i-10;
+ // Share geometry across three sections. Nothing wraps past the camera.
+ for(let dz of [-24,24]){
+  let section=row.clone();section.position.z+=dz;park.add(section);rows.push(section)
+ }
+}
+// Nose points along +Z. Drive all four paws and the tracking camera from distance.
+const stride=.82,pace=1.36,stance=.55,offsets=[0,.43,.5,.93];
+function stroll(c,t){
+ const distance=t*pace,cycle=distance/stride;
+ c.root.position.set(0,.012,distance-6*pace);
+ c.body.position.y=.027*(1-cos(4*PI*cycle))*.5;
+ c.torso.position.x=.026*sin(2*PI*cycle);
+ c.legs.forEach((leg,i)=>{
+  const phase=(cycle+offsets[i])%1;
+  const swing=max(0,(phase-stance)/(1-stance));
+  // Slide rearward relative to the body at exactly walking speed while planted.
+  // Ease the lifted paw forward and match its velocity again at touchdown.
+  const reach=.045+stride*(stance*.5-phase+swing*swing*(3-2*swing));
+  const a=Math.atan2(.045,.474)-Math.asin(reach/Math.hypot(.474,.045));
+  const lift=.126*sin(PI*swing)**2;
+  leg.rotation.set(a,0,0);
+  leg.position.y=.164+lift+.474*cos(a)+.045*sin(a)-c.root.position.y-c.body.position.y
+ })
 }
 for(let i=0;i<5;i++){
  let p=group(room);upgrades.push(p);
@@ -930,7 +960,7 @@ function step(ms){
  let need=mode===6?max(2,n):n;
  while(cats.length<need)cats.push(cat(cats.length));
  room.visible=mode!==4;park.visible=!room.visible;scene.background.set(room.visible?0xffebc4:0x95dfff);
- if(!room.visible&&!scene.fog)scene.fog=new T.Fog(0xfff5d9,17,33);
+ if(!room.visible&&!scene.fog)scene.fog=new T.Fog(0xfff5d9,15,28);
  if(room.visible)scene.fog=null;
  upgrades.forEach((o,i)=>o.visible=S.hearts>=[6,15,30,60,84][i]);
  [palm,food,toys,bath,park,nest].forEach((o,i)=>o.visible=i===mode);
@@ -1012,11 +1042,15 @@ function step(ms){
    cy=1.31;zoom=3.92;tilt=.093
   }
   if(mode===4){
-   pose(c,p,1);root.position.y=.012;root.position.x=.126*sin(p*1.6);
-   rows.forEach((r,i)=>r.position.z=(p*1.88+4*i)%24-13);
-   head.rotation.y=.35*sin(p*1.8);facing=.64+.27*sin(.56*p);zoom=4.46;tilt=-.024;
+   stroll(c,p);cz=root.position.z+.23;
+   head.rotation.y=.32*sin(p*1.8);facing=.91;zoom=4.46;tilt=.018;
    let side=sin(facing+angle);
-   rows.forEach(row=>{row.children[0].visible=side>-.09;row.children[1].visible=side<.09});
+   rows.forEach(row=>{
+    const ahead=(row.position.z-root.position.z)*cos(facing+angle);
+    row.visible=abs(row.position.z-root.position.z)<26;
+    row.children[0].visible=side>-.09||ahead<-3;
+    row.children[1].visible=side<.09||ahead<-3
+   });
   }
   if(mode===5){
    pose(c,p,0,0,true);body.position.y=.45;root.rotation.y=-.28;legs.forEach(l=>l.visible=false);
