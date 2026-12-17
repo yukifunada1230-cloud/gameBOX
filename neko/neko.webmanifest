@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "こねこの ぽかぽかルーム",
+  "short_name": "ぽかぽかルーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff1d3",
+  "theme_color": "#fff1d3",
+  "icons": [
+    {
+      "src": "./neko-face-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./neko-face-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

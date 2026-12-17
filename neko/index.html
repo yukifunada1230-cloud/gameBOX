@@ -3,6 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#fff1d3">
+<link rel="manifest" href="./neko.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./neko-face-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./neko-face-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ねこルーム">
 <title>こねこの ぽかぽかルーム</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -194,11 +200,24 @@ dialog .yes{background:#fc756b;color:white}
 @media(orientation:landscape){#editDrawer{width:min(43vw,420px);right:max(5px,env(safe-area-inset-right));left:auto;bottom:50%;transform:translateY(50%);max-height:97dvh}#editDrawer button{font-size:11px}}
 @media(max-height:650px){#editDrawer button{min-height:31px;font-size:10px}#editDrawer{padding:6px}#editDrawer .editRow{margin:3px 0 5px}}
 #healthSign{position:absolute;translate:-50% -50%;border:2px solid white;background:#fff7d9;box-shadow:0 3px 6px #69472f44;font-size:23px;width:43px;height:43px;border-radius:50%;z-index:2;padding:0}
+#start #transferStart{position:absolute;bottom:auto;top:calc(11px + env(safe-area-inset-top));left:auto;right:12px;translate:none;background:#fffcf2e8;border:2px solid white;border-radius:25px;color:#235a56;padding:10px 13px;font-size:14px;box-shadow:0 3px 0 #825f4926}
+#warning{z-index:12;top:env(safe-area-inset-top);max-width:95%;white-space:normal;border-radius:12px;padding:4px}
+#content.port{font-size:15px}
+.port .portNote{font-size:14px;line-height:1.55;white-space:pre-line;margin:7px 0}
+.port .portCard,.port .portOld{white-space:pre-line;line-height:1.7;background:#fff0d8;border-radius:18px;padding:10px;margin:7px 0;overflow-wrap:anywhere}
+.port .portOld{background:#f5ece4;font-size:14px}
+#content.port .portBtn{width:98%;white-space:pre-line;font-size:16px;min-height:45px;margin:4px 0;line-height:1.45}
+.port textarea{display:block;width:100%;height:65px;padding:9px;resize:none;border-radius:13px;user-select:text;-webkit-user-select:text;pointer-events:auto;font-size:16px;border:2px solid #ecd2b8;color:#53372f;overflow-wrap:anywhere;margin:7px 0}
+#portMessage{color:#a53c3f}
+#dock .switch #transferHome{color:#266159;background:#d9f8ed}
+@media(max-width:440px){#dock .switch button{padding:9px 7px;font-size:13px;white-space:nowrap}#dock .switch{gap:3px}}
+@media(max-width:335px){#dock .switch button{font-size:12px;padding:9px 5px}}
+@media(max-height:460px){#start #transferStart{font-size:12px;padding:8px;right:4px}}
 </style></head>
 <body>
 <div id="view"></div>
 <main>
-<div id="start"><div id="logo"><span><i>✦</i> こねこの <i>✦</i></span><b>ぽかぽか<em>ルーム</em></b></div>
+<div id="start"><button id="transferStart">📦 ひきつぎ</button><div id="logo"><span><i>✦</i> こねこの <i>✦</i></span><b>ぽかぽか<em>ルーム</em></b></div>
 <button class="cta"><svg viewBox="0 0 40 40" fill="currentColor"><ellipse cx="6" cy="17" rx="4" ry="6"/><ellipse cx="15" cy="9" rx="4.5" ry="6"/><ellipse cx="26" cy="9" rx="4.5" ry="6"/><ellipse cx="35" cy="17" rx="4" ry="6"/><path d="M8 29Q20 6 32 29Q37 41 20 36Q3 41 8 29"/></svg>タップして あそぼう！</button><small>ゆびで くるっと みまわせるよ</small></div>
 <div id="notice" hidden></div>
 <div id="home" hidden>
@@ -227,52 +246,141 @@ while(friends.length<100)friends.push('こねこ'+(friends.length-20));
 const games=['なでなで','ごはん','あそぶ','おふろ','おさんぽ','ねんね','おともだちとあそぶ'],lines=['そこそこ、きもちいいにゃ','もぐもぐ、おいしいにゃ','つかまえるにゃ！','あわあわ ふわふわ〜','おはな、みつけたにゃ','すぅ… すぅ…','いっしょに ぴょん！'];
 const letters=[[0,'きょうから ずっと いっしょだね！\nなでなで だいすき。'],[6,'おともだちが きたよ！\nなまえで えらんでね。\nねこを タップして なまえを おすと かえられるよ。'],[15,'まいにち わくわく。\nこんどは なにして あそぶ？'],[30,'いつも おせわしてくれて\nありがとうにゃ。'],[60,'にぎやかに なってきたね。\nみんなと おひるね しよう！'],[84,'７ひきに なったね！\nずーっと なかよしだよ。']];
 function clean(s){return typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,8).join(''):''}
-function read(k){try{let a=JSON.parse(localStorage.getItem(k));return a&&a.v===(k===key?2:1)?a:null}catch{return null}}
-const old=read(key)||read('neko-osewa-v1')||{};
 const int=(x,n)=>Number.isSafeInteger(x)&&x>=0&&x<=n?x:0;
-let S={v:2,name:clean(old.name)||'ももちゃん',hearts:int(old.hearts,999999),muted:old.muted===true,noMusic:old.noMusic===true,partner:int(old.v===1?['main','gray','brown','cream','black','calico'].indexOf(old.partner):old.partner,99),acc:int(old.v===1?['none','ribbon','flower','crown','star'].indexOf(old.acc):old.acc,4),opened:int(old.opened,6),days:(Array.isArray(old.days)?old.days:[old.lastDaily]).filter(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)).slice(-45)};
+const hatCosts=[...prices,12,35,55,78];
+const hasCat=(S,i)=>i>=0&&(i<11?needs[i]<=S.hearts:i<21?!!(S.found&1<<(i-11)):i<21+S.parents.length);
+function makeState(old){
+ let S={v:2,name:clean(old.name)||'ももちゃん',hearts:int(old.hearts,999999),muted:old.muted===true,noMusic:old.noMusic===true,partner:int(old.v===1?['main','gray','brown','cream','black','calico'].indexOf(old.partner):old.partner,99),acc:int(old.v===1?['none','ribbon','flower','crown','star'].indexOf(old.acc):old.acc,4),opened:int(old.opened,6),days:(Array.isArray(old.days)?old.days:[old.lastDaily]).filter(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)).slice(-45)};
 
-S.sex=friends.map((_,i)=>[0,1].includes(old.sex?.[i])?old.sex[i]:i%2);
-const sexName=i=>S.sex[i]?'♂ 男の子':'♀ 女の子';
-S.parents=[];
-for(const pair of Array.isArray(old.parents)?old.parents.slice(0,79):[]){
- if(!Array.isArray(pair)||pair.length!==2||!pair.every(i=>Number.isInteger(i)&&i>=0&&i<21+S.parents.length))break;
- S.parents.push(pair)
+ S.sex=friends.map((_,i)=>[0,1].includes(old.sex?.[i])?old.sex[i]:i%2);
+ S.parents=[];
+ for(const pair of Array.isArray(old.parents)?old.parents.slice(0,79):[]){
+  if(!Array.isArray(pair)||pair.length!==2||!pair.every(i=>Number.isInteger(i)&&i>=0&&i<21+S.parents.length))break;
+  S.parents.push(pair)
+ }
+ S.found=int(old.found,1023);
+ const owned=i=>hasCat(S,i);
+ if(!owned(S.partner))S.partner=0;if(prices[S.acc]>S.hearts)S.acc=0;
+ S.indoor=friends.map((_,i)=>int(old.indoor?.[i],999));
+ S.walkDue=Number.isInteger(old.walkDue)&&owned(old.walkDue)?old.walkDue:-1;
+ S.lastHint=int(old.lastHint,9999999);
+ S.rest=Array.isArray(old.rest)?[...new Set(old.rest.filter(i=>Number.isInteger(i)&&owned(i)))]:friends.map((_,i)=>i).filter(i=>i<11&&(old.away&1<<i));
+ S.rest=S.rest.filter(i=>i!==S.partner);
+ S.coins=old.coins==null?20:int(old.coins,9999999);
+ S.earned=int(old.earned,9999999);
+ S.walks=int(old.walks,999999);S.water=int(old.water,999999);S.routes=int(old.routes,15);
+ S.lastBaby=int(old.lastBaby,999999);S.awards=int(old.awards,65535);
+ S.style=int(old.style,4);S.slots=[0,1,2,3,4].map(i=>int(old.slots?.[i]??i,5));
+ if(new Set(S.slots).size!==5)S.slots=[0,1,2,3,4];
+ S.stock=Array.from({length:15},(_,i)=>int(old.stock?.[i]??(i>=3&&i<=5?3:0),9999));
+ S.recipes=int(old.recipes,32767)|127;
+
+ S.sick=Array.isArray(old.sick)?[...new Set(old.sick.filter(i=>Number.isInteger(i)&&owned(i)))]:[];
+ S.visits=int(old.visits,9999999);
+ S.careCount=int(old.careCount,9999999);
+
+
+ S.turns=games.map((_,i)=>int(old.turns?.[i],999999));
+ S.friendNames=friends.slice(1).map((fallback,j)=>
+  (Array.isArray(old.friendNames)&&clean(old.friendNames[j]))||fallback);
+ const diary=new Map();
+ if(Array.isArray(old.book))for(const e of old.book){
+  if(Array.isArray(e)&&typeof e[0]==='string'&&/^\d{4}-\d\d-\d\d$/.test(e[0])&&[e[1],e[2]].every(n=>Number.isInteger(n)&&n>=0)&&e[1]<7&&e[2]<friends.length)diary.set(e[0],[e[1],e[2],int(e[3],999999)])
+ }
+ function syncBook(){S.book=Array.from(diary,([d,[g,k,m]])=>m?[d,g,k,m]:[d,g,k])}
+ syncBook();
+ S.solo=old.solo===true;
+
+ S.bonds=friends.map((_,i)=>int(old.bonds?.[i],9999));
+ S.best=friends.map((_,i)=>int(old.best?.[i],5));
+ S.medals=int(old.medals,511);S.rainbow=old.rainbow===true;
+ S.readMail=Array.isArray(old.readMail)?[...new Set(old.readMail.filter(x=>typeof x==='string'&&x.length<20))]:[];
+ S.tastes=friends.map((_,i)=>int(old.tastes?.[i],32767));
+ const awards=[(S.medals&127)===127,diary.size>=3,S.rainbow||S.bonds.filter((v,i)=>owned(i)&&v>=2).length>=7];
+ const allowedHat=n=>n>=9?awards[n-9]:S.hearts>=hatCosts[n];
+ S.looks=friends.map((_,i)=>{
+  const a=old.looks?.[i],hat=Array.isArray(a)?int(a[0],11):i===S.partner?S.acc:0;
+  return [allowedHat(hat)?hat:0,int(a?.[1],4),int(a?.[2],5)]
+ });
+ S.family=(Array.isArray(old.family)?old.family:[]).filter(e=>e&&clean(e.name)&&Number.isSafeInteger(e.heart)&&e.heart>=84&&e.heart<=S.hearts).map(e=>({name:clean(e.name),heart:e.heart,style:[int(e.style?.[0],11),int(e.style?.[1],4),int(e.style?.[2],5)],xp:int(e.xp,9999)}));
+ return S
 }
-S.found=int(old.found,1023);
-const owned=i=>i>=0&&(i<11?needs[i]<=S.hearts:i<21?!!(S.found&1<<(i-11)):i<21+S.parents.length);
-if(!owned(S.partner))S.partner=0;if(prices[S.acc]>S.hearts)S.acc=0;
-S.indoor=friends.map((_,i)=>int(old.indoor?.[i],999));
-S.walkDue=Number.isInteger(old.walkDue)&&owned(old.walkDue)?old.walkDue:-1;
-S.lastHint=int(old.lastHint,9999999);
+// The two historic save keys are immutable. Existing games open in place until
+// the first gameplay save. Restoring always creates a separate playable copy.
+const firstKey='neko-osewa-v1', activeKey='neko-osewa-active', slotPrefix='neko-osewa-slot-';
+const isSlot=k=>/^neko-osewa-slot-\d{13}-[a-f0-9]{24}$/.test(k);
+let current=null,previous=null,unavailable=false,unsaved=false;
+function storageNotice(message){
+ const el=$('warning');el.hidden=false;el.textContent=message
+}
+function insist(condition){if(!condition)throw Error('save format')}
+function fromLegacy(text,k){
+ const a=JSON.parse(text);insist(a?.v===(k===key?2:1)&&typeof a.name==='string'&&Number.isSafeInteger(a.hearts)&&a.hearts>=0&&a.hearts<=999999);
+ return makeState(a)
+}
+function readGame(){
+ try{
+  current=localStorage.getItem(activeKey);
+  if(current!==null){
+   insist(isSlot(current));previous=localStorage.getItem(current);
+   return validated(JSON.parse(previous))
+  }
+  for(const k of [key,firstKey]){
+   const text=localStorage.getItem(k);if(text!==null)return fromLegacy(text,k)
+  }
+ }catch{unavailable=true;storageNotice('ほぞんを よめないよ。「ひきつぎ」で かくにんしてね')}
+ return makeState({})
+}
+function unchanged(){
+ return localStorage.getItem(activeKey)===current&&(!isSlot(current)||localStorage.getItem(current)===previous)
+}
+function createSlot(text){
+ insist(unchanged());
+ const suffix=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
+ const id=slotPrefix+Date.now()+'-'+suffix;
+ insist(isSlot(id)&&localStorage.getItem(id)===null);
+ localStorage.setItem(id,text);
+ insist(localStorage.getItem(id)===text&&unchanged());
+ localStorage.setItem(activeKey,id);
+ insist(localStorage.getItem(activeKey)===id);
+ current=id;previous=text
+}
+function save(){
+ try{
+  insist(!unavailable&&unchanged());
+  const text=JSON.stringify(validated(S));
+  if(!current)createSlot(text);
+  else if(previous!==text){
+   localStorage.setItem(current,text);
+   insist(localStorage.getItem(current)===text);previous=text
+  }
+  unsaved=false;$('warning').hidden=true
+ }catch{
+  unsaved=true;storageNotice('ほぞんできないよ。ひきつぎで コピーしてね')
+ }
+}
+// Accept only complete snapshots that survive an exact round-trip through
+// the real game loader. Legacy records use the same defaults as before.
+function validated(a){
+ insist(a?.v===2&&Array.isArray(a.parents)&&a.parents.length<=79&&Array.isArray(a.family)&&Array.isArray(a.book));
+ insist(a.parents.every((p,i)=>Array.isArray(p)&&p.length===2&&p[0]!==p[1]&&p.every(j=>Number.isInteger(j)&&j>=0&&j<i+21)));
+ const result=makeState(a);
+ insist(JSON.stringify(a)===JSON.stringify(result));
+ return result
+}
+const S=readGame(),owned=i=>hasCat(S,i);
+const diary=new Map(S.book.map(([d,g,k,m])=>[d,[g,k,m||0]]));
+function syncBook(){S.book=Array.from(diary,([d,[g,k,m]])=>m?[d,g,k,m]:[d,g,k])}
+const gameLevel=h=>1+[6,15,30,60,84].filter(k=>k<=h).length;
+const sexName=i=>S.sex[i]?'♂ 男の子':'♀ 女の子';
 const coatOf=i=>i<21?i:coatOf(S.parents[i-21][i%2]);
 const furHex=i=>'#'+palette[coatOf(i)];
-S.rest=Array.isArray(old.rest)?[...new Set(old.rest.filter(i=>Number.isInteger(i)&&owned(i)))]:friends.map((_,i)=>i).filter(i=>i<11&&(old.away&1<<i));
-S.rest=S.rest.filter(i=>i!==S.partner);
-S.coins=old.coins==null?20:int(old.coins,9999999);
-S.earned=int(old.earned,9999999);
-S.walks=int(old.walks,999999);S.water=int(old.water,999999);S.routes=int(old.routes,15);
-S.lastBaby=int(old.lastBaby,999999);S.awards=int(old.awards,65535);
-S.style=int(old.style,4);S.slots=[0,1,2,3,4].map(i=>int(old.slots?.[i]??i,5));
-if(new Set(S.slots).size!==5)S.slots=[0,1,2,3,4];
-S.stock=Array.from({length:15},(_,i)=>int(old.stock?.[i]??(i>=3&&i<=5?3:0),9999));
-S.recipes=int(old.recipes,32767)|127;
-
-S.sick=Array.isArray(old.sick)?[...new Set(old.sick.filter(i=>Number.isInteger(i)&&owned(i)))]:[];
-S.visits=int(old.visits,9999999);
-S.careCount=int(old.careCount,9999999);
 let treatment=false,visitPhase=-1;
-
-S.turns=games.map((_,i)=>int(old.turns?.[i],999999));
 const pay=n=>{S.coins=min(9999999,S.coins+n);S.earned=min(9999999,S.earned+n)};
 let route=0,variant=0,outing=false,zoomFactor=1;
 
-// Keep the original main name and key so older saves open unchanged.
-S.friendNames=friends.slice(1).map((fallback,j)=>
- (Array.isArray(old.friendNames)&&clean(old.friendNames[j]))||fallback);
 const count=()=>needs.filter(n=>n<=S.hearts).length,nameOf=i=>i?S.friendNames[i-1]:S.name;
 function day(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function save(){try{localStorage.setItem(key,JSON.stringify(S));$('warning').hidden=true}catch{$('warning').hidden=false}}
 let ac,gain,beat=0;
 function tone(a,b,d,v,type='sine',delay=0,dest=music){
  if(!ac||S.muted||document.hidden)return;
@@ -505,7 +613,7 @@ let mode=-1,elapsed=0,sceneStart=0,lock=0,angle=0,pitch=.29,dayShown='',ready=fa
 function say(s){clearPreview();$('say').textContent=s||nameOf(S.partner)+'と あそぼうにゃ！'}
 function hud(){
  $('clinic').classList.toggle('dot',S.sick.includes(S.partner));
- let h=S.hearts,n=count(),target=needs[n],lv=1+[6,15,30,60,84].filter(k=>k<=h).length;
+ let h=S.hearts,n=count(),target=needs[n],lv=gameLevel(h);
  $('score').textContent='♥ '+h+' 🪙'+S.coins;$('next').textContent='Lv.'+lv+'　'+(target?'あと ♥'+(target-h)+' で '+nameOf(n):'🏆 おたから '+totals().filter((v,i)=>v===limits[i]).length+'/3');
  $('progress').style.width=(target?100*(h-needs[n-1])/(target-needs[n-1]):100)+'%';
  $('musicToggle').classList.toggle('off',S.noMusic||S.muted);
@@ -530,13 +638,7 @@ const memories=['やさしい おてて、だいすき。','さいごの ひと�
 const traits=['すりすりが だいすき','ちょっぴり はずかしがりや','ジャンプが とくい','のんびり ふみふみ','おでこで ごっつん','ウインクが じょうず','なんでも きょうみしんしん','うたうのが すき','ねむたがりや','ボールの めいじん','ダンスが だいすき'];
 traits.push('はなびらを おいかける','みずあそびが すき','たからさがしの めいじん','ふわっと ジャンプ','おつきさまが すき','くるくる おどる','ほしを かぞえる','おやつに むちゅう','ひなたぼっこが すき','みずたまが すき');
 while(traits.length<100)traits.push(traits[(traits.length*7+1)%20]);
-const diary=new Map();
-if(Array.isArray(old.book))for(const e of old.book){
- if(Array.isArray(e)&&typeof e[0]==='string'&&/^\d{4}-\d\d-\d\d$/.test(e[0])&&[e[1],e[2]].every(n=>Number.isInteger(n)&&n>=0)&&e[1]<7&&e[2]<friends.length)diary.set(e[0],[e[1],e[2],int(e[3],999999)])
-}
 // Carry the validated album into every save, including a name change after reload.
-function syncBook(){S.book=Array.from(diary,([d,[g,k,m]])=>m?[d,g,k,m]:[d,g,k])}
-syncBook();
 function requestOf(date){return ((Math.floor(Date.parse(date+'T00:00:00Z')/86400000)%7+7)%7)||0}
 function albumTag(){
  const entry=diary.get(dayShown),i=entry?entry[0]:requestOf(dayShown);
@@ -612,12 +714,6 @@ features.push(...'ももいろ そらいろ こがねいろ まっしろ むら�
 while(motifs.length<100){motifs.push('かぞく');features.push('ふたりに にた おかお')}
 const familyText=i=>i>=21?S.parents[i-21].map(nameOf).join(' と ')+' の子':features[i];
 const ids=()=>friends.map((_,i)=>i).filter(owned);
-S.solo=old.solo===true;
-
-S.bonds=friends.map((_,i)=>int(old.bonds?.[i],9999));
-S.best=friends.map((_,i)=>int(old.best?.[i],5));
-S.medals=int(old.medals,127);S.rainbow=old.rainbow===true;
-S.readMail=Array.isArray(old.readMail)?[...new Set(old.readMail.filter(x=>typeof x==='string'&&x.length<20))]:[];
 
 const shown=()=>S.solo?[S.partner]:[S.partner,...ids().filter(i=>i!==S.partner&&!S.rest.includes(i))].slice(0,21);
 const showing=i=>shown().includes(i);
@@ -849,7 +945,7 @@ function routes(){
  })
 }
 function discovery(){
- S.routes|=1<<route;S.walks++;
+ S.routes|=1<<route;S.walks=min(999999,S.walks+1);
  const hidden=Array.from({length:10},(_,i)=>11+i).filter(i=>!owned(i));
  if(hidden.length&&(S.walks%3===2||S.walks>2&&Math.random()<.25)){
   const k=hidden[(route+Math.floor(Math.random()*hidden.length))%hidden.length];S.found|=1<<(k-11);
@@ -946,7 +1042,6 @@ function missions(p){
 }
 let dish=0;
 const favorite=i=>3+(i*5+1)%3;
-S.tastes=friends.map((_,i)=>int(old.tastes?.[i],32767));
 
 function meals(){
  const p=pop('🍚 ごはんと おやつ',nameOf(S.partner)+'に なにを あげる？');
@@ -964,14 +1059,9 @@ function meals(){
 }
 
 const hatNames=[...outfits,'👒 むぎわら','🎩 シルクハット','🧢 ベレーぼう','🎉 さんかくぼう',...prizes.map(s=>s+' ティアラ')];
-const hatCosts=[...prices,12,35,55,78];
 const collars=['なし','🔔 すず','💗 ハート','🎀 ちょうネクタイ','⭐ ほし'];
 const colors=['いちご','そら','ミント','ぶどう','レモン','もも'],dyes=[0xf04b6a,0x509ce9,0x3ccdaa,0x9558b7,0xffb435,0xff8db7];
 function allowedHat(n){return n>=9?unlocked(n-9):S.hearts>=hatCosts[n]}
-S.looks=friends.map((_,i)=>{
- const a=old.looks?.[i],hat=Array.isArray(a)?int(a[0],11):i===S.partner?S.acc:0;
- return [allowedHat(hat)?hat:0,int(a?.[1],4),int(a?.[2],5)]
-});
 function dress(tab=0,id=S.partner){
  const a=S.looks[id],p=pop('🎀 '+nameOf(id)+'の きせかえ','');
  button(p,'🐾 ねこを えらぶ',closet);
@@ -993,7 +1083,6 @@ function dress(tab=0,id=S.partner){
 function closet(){gallery(pop('🎀 だれに つける？',''),ids(),i=>dress(0,i),i=>hatNames[S.looks[i][0]]+'・'+collars[S.looks[i][1]])}
 $('dress').onclick=closet;
 
-S.family=(Array.isArray(old.family)?old.family:[]).filter(e=>e&&clean(e.name)&&Number.isSafeInteger(e.heart)&&e.heart>=84&&e.heart<=S.hearts).map(e=>({name:clean(e.name),heart:e.heart,style:[int(e.style?.[0],11),int(e.style?.[1],4),int(e.style?.[2],5)],xp:int(e.xp,9999)}));
 
 let mother=-1;
 const adult=i=>level(i)>=4,smallCat=i=>i>=21&&!adult(i);
@@ -1084,7 +1173,7 @@ function finish(){
  let reward=mode===7?0:elapsed>=11.95?5:elapsed>=.7?2:0;
  const before=count(),oldScores=totals(),wasMature=mature(),wasLevel=level(S.partner);
  const earned=reward===5&&collect(activity);
- let find; if(reward===5){pay(3);S.turns[activity]++;if(activity===4)find=discovery();if(activity===1){if(dish===6)S.water++;if(snackAt(dish))S.stock[dish]=max(0,S.stock[dish]-1)}
+ let find; if(reward===5){pay(3);if(activity<games.length)S.turns[activity]=min(999999,S.turns[activity]+1);if(activity===4)find=discovery();if(activity===1){if(dish===6)S.water=min(999999,S.water+1);if(snackAt(dish))S.stock[dish]=max(0,S.stock[dish]-1)}
 
   S.careCount=min(9999999,S.careCount+1);
   if(S.careCount%12===0&&!S.sick.length&&S.walkDue<0&&S.careCount-S.lastHint>=6)S.sick.push(S.partner);
@@ -1127,6 +1216,7 @@ const tabs=['① おせわ','② くらし'].map((s,i)=>button(bar,s,()=>switchP
 
 const clinicKey=button(bar,'🏥 びょういん',openClinic);
 clinicKey.id='clinic';
+const transferKey=button(bar,'📦 ひきつぎ',transfers);transferKey.id='transferHome';
 function openClinic(){
  const sick=S.sick.includes(S.partner);
  const p=pop('🏥 にくきゅう びょういん',nameOf(S.partner)+(sick?'、きょうは くしゅん！ かぜかな？':'、げんきかな？')+'\nいぬの せんせいに みてもらおう！');
@@ -1141,7 +1231,7 @@ function openClinic(){
 }
 
 function switchPage(i){
- clinicKey.hidden=i>=0;
+ clinicKey.hidden=transferKey.hidden=i>=0;
  page=i;tray.hidden=i<0;$('home').classList.toggle('open',i>=0);
  menuKey.textContent=i<0?'🐾 メニュー':'× とじる';
  tabs.forEach((b,j)=>{b.hidden=i<0;b.classList.toggle('chosen',i===j)});
@@ -1162,7 +1252,7 @@ function load(){
  let b=document.createElement('button');b.textContent='もういちど';b.style.padding='12px';b.onclick=()=>{$('notice').hidden=true;load()};$('notice').append(b)}
  function init(){if(n!==trying||done)return;try{render=world(window.THREE);done=true;$('notice').hidden=true;if(started)say()}catch(e){console.error(e);fail()}}
  if(window.THREE)return init();
- let s=document.createElement('script');s.crossOrigin='anonymous';s.src=(n%2?'https://cdn.jsdelivr.net/npm/three@':'https://unpkg.com/three@')+'0.160.1/build/three.min.js';s.onload=init;s.onerror=fail;document.head.append(s);setTimeout(fail,8500)
+ let s=document.createElement('script');s.crossOrigin='anonymous';s.integrity="sha256-FwxnifQyF8lrMXD0tC+v4TXef3zUhJekIY+XV+4dSfo=";s.src=(n%2?'https://cdn.jsdelivr.net/npm/three@':'https://unpkg.com/three@')+'0.160.1/build/three.min.js';s.onload=init;s.onerror=fail;document.head.append(s);setTimeout(fail,8500)
 }
 function world(T){
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.05,65),renderer=new T.WebGLRenderer({antialias:true,alpha:false});
@@ -2433,6 +2523,151 @@ look(0,cy,cz,zoom,land?5.9:4.72,angle+facing,clamp(pitch+tilt,.064,1.38),.479);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;finish();$('notice').hidden=false;$('notice').textContent='3Dを おやすみちゅう ';button($('notice'),'ひらきなおす',()=>location.reload())});
 cv.addEventListener('webglcontextrestored',()=>{ready=true;$('notice').hidden=true});
 step(performance.now());ready=true;renderer.setAnimationLoop(step);return renderer
+}
+// A self-contained code works between isolated browsers without a server.
+// SHA-256 detects incomplete pastes; no link, secret or device ID is embedded.
+const maxCode=2000000;
+async function fingerprint(bytes){
+ const hash=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
+}
+async function portable(data){
+ const bytes=new TextEncoder().encode(JSON.stringify(validated(data)));
+ let binary='';
+ for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ const text='NEKO1.'+await fingerprint(bytes)+'.'+btoa(binary);
+ insist(text.length<=maxCode);return text
+}
+async function decodePort(text){
+ insist(text.length<=maxCode);
+ const parts=text.trim().replace(/\s/g,'').split('.');
+ insist(parts.length===3&&parts[0]==='NEKO1'&&parts[1].length===64);
+ const bytes=Uint8Array.from(atob(parts[2]),c=>c.charCodeAt(0));
+ insist(await fingerprint(bytes)===parts[1]);
+ return validated(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)))
+}
+function infoFor(a){
+ const n=needs.filter(h=>h<=a.hearts).length+Array.from(a.found.toString(2)).filter(c=>c==='1').length+a.parents.length;
+ const label=a.partner?a.friendNames[a.partner-1]:a.name;
+ return label+'　Lv.'+gameLevel(a.hearts)+'　🐱 '+n+'ひき\n♥ '+a.hearts+'　🪙 '+a.coins+'まい'
+}
+function portPage(title,note){
+ const p=pop(title,'');p.classList.add('port');
+ if(note)block(p,note,'portNote');
+ return p
+}
+function portButton(p,label,id,click,cls=''){
+ const b=button(p,label,click,'portBtn '+cls);if(id)b.id=id;return b
+}
+function message(p){
+ const el=block(p,'','portNote');el.id='portMessage';el.setAttribute('role','status');return el
+}
+function textBox(p,id){
+ const box=document.createElement('textarea');box.id=id;box.rows=2;box.autocapitalize='off';box.spellcheck=false;
+ box.autocomplete='off';box.setAttribute('autocorrect','off');box.setAttribute('aria-label','ひきつぎコード');p.append(box);return box
+}
+function transfers(){
+ const p=portPage('🐾 データひきつぎ','いまの ねこは そのまま のこるよ。');
+ if(unavailable)block(p,'ほぞんを よめなかったよ。まえの データか ファイルを えらんでね。','portNote');
+ if(!unavailable){
+  block(p,infoFor(S),'portCard');
+  portButton(p,'📦 この子を おくる','sendSave',sendSave,'yes')
+ }
+ portButton(p,'🎁 うけとる','receiveSave',receiveSave,'mint');
+ portButton(p,'🗂️ まえの データ','previousSave',historyList);
+ block(p,'LINEで あそんだ人は 先に おくる → コピー。Chromeで うけとろう。Safariから ホームの ねこへも おなじだよ。じどうで いっしょには ならないよ。','portNote')
+}
+async function sendSave(){
+ const p=portPage('📦 この子を おくる','うけとる ゲームで「ひきつぎ」→「うけとる」を おしてね。');
+ block(p,infoFor(S),'portCard');
+ const note=message(p);note.textContent='じゅんびちゅう…';
+ let value;
+ try{value=await portable(S)}catch{note.textContent='コードを つくれなかったよ。いまの データは そのままだよ。';return}
+ if(!note.isConnected||!$('pop').open)return;
+ note.textContent='';
+ portButton(p,'📋 コピーする','copySave',async()=>{
+  try{await navigator.clipboard.writeText(value);note.textContent='コピーできたよ！ うけとる ゲームを ひらこう。'}
+  catch{box.focus();box.select();box.setSelectionRange(0,value.length);note.textContent='下の コードを ながおし → すべてを えらぶ → コピーしてね。'}
+ },'yes');
+ const box=textBox(p,'saveCode');box.readOnly=true;box.value=value;
+ box.onclick=()=>{box.select();box.setSelectionRange(0,value.length)};
+ portButton(p,'💾 ファイルに ほぞん','downloadSave',()=>{
+  const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='neko-'+day()+'-'+Date.now()+'.txt';
+  p.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  note.textContent='「ダウンロード」か「ファイル」に あるか みてね。'
+ },'mint');
+ block(p,'スマホを かえるときは ファイルを だいじに とっておこう。コードは ほかの人に みせないでね。','portNote')
+}
+function receiveSave(){
+ const p=portPage('🎁 うけとる','コードを はるか、ほぞんした ファイルを えらんでね。');
+ const paste=portButton(p,'📋 はりつける','pasteSave',async()=>{
+  try{const v=await navigator.clipboard.readText();if(!v)throw Error();box.value=v;note.textContent='はれたよ！「たしかめる」を おしてね。'}
+  catch{box.focus();note.textContent='わくを ながおしして「ペースト」か「貼り付け」を えらんでね。'}
+ },'mint');
+ const box=textBox(p,'pasteCode');box.placeholder='ここを ながおし → ペースト';
+ const note=message(p);
+ const check=portButton(p,'🔎 たしかめる','checkCode',()=>review(box.value),'yes');
+ const file=document.createElement('input');file.type='file';file.hidden=true;file.id='fileSave';p.append(file);
+ portButton(p,'📂 ファイルから えらぶ','chooseSave',()=>{file.value='';file.click()});
+ file.onchange=()=>{if(file.files[0])review(null,file.files[0])};
+ let busy=false;
+ async function review(text,f){
+  if(busy)return;busy=paste.disabled=check.disabled=true;
+  try{
+   if(f){insist(f.size<=maxCode);text=await f.text()}
+   const a=await decodePort(text);
+   if(note.isConnected&&$('pop').open)confirmSave(a)
+  }catch{note.textContent='よみこめなかったよ。もういちど ぜんぶ コピーしてね。データは かわっていないよ。'}
+  finally{busy=paste.disabled=check.disabled=false}
+ }
+}
+function confirmSave(a){
+ const p=portPage('🐱 この子で あそぶ？','うけとる データ');
+ block(p,infoFor(a),'portCard');
+ if(!unavailable){
+  block(p,'いまの データも のこるよ','portNote');
+  block(p,infoFor(S),'portOld')
+ }
+ const note=message(p);
+ if(unsaved){
+  note.textContent='ほぞんの かくにんが できないよ。いまの 画面を のこして おうちの人に きいてね。';return
+ }
+ if(JSON.stringify(S)===JSON.stringify(a)&&current&&!unavailable){
+  note.textContent='もう おなじ データだよ！ このまま あそべるよ。';return
+ }
+ const accept=portButton(p,'🐾 この子で あそぶ','acceptSave',()=>{
+  accept.disabled=true;
+  try{
+   createSlot(JSON.stringify(a));unavailable=true;
+   location.reload()
+  }catch{
+   note.textContent='ほぞん できなかったよ。あきようりょうと ほかの画面を たしかめてね。まえの データは のこっているよ。'
+  }
+ },'yes');
+ portButton(p,'やめる','cancelSave',closePop)
+}
+function historyList(){
+ const p=portPage('🗂️ まえの データ','えらぶと コピーして あそべるよ。');
+ let n=0;
+ try{
+  const keys=Object.keys(localStorage).filter(isSlot).sort().reverse().concat(key,firstKey);
+  for(const k of keys){
+   if(k===current)continue;
+   try{
+    const raw=localStorage.getItem(k);if(!raw)continue;
+    const data=isSlot(k)?validated(JSON.parse(raw)):fromLegacy(raw,k);
+    const title=isSlot(k)?new Date(Number(k.slice(slotPrefix.length,slotPrefix.length+13))).toLocaleString('ja-JP'):k===key?'もとの データ':'いちばん まえの データ';
+    portButton(p,title+'\n'+infoFor(data),'',()=>confirmSave(data),'mint');n++
+   }catch{}
+  }
+ }catch{}
+ if(!n)block(p,'まだ ほかの データは ないよ','portNote')
+}
+$('transferStart').onclick=e=>{e.stopPropagation();transfers()};
+$('pop').addEventListener('close',()=>{$('content').classList.remove('port')});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ navigator.serviceWorker.register('./neko-sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{})
 }
 load()
 </script></body></html>
