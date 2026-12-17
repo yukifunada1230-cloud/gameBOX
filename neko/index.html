@@ -232,6 +232,32 @@ dialog .yes{background:#fc756b;color:white}
 #profile #hobbyPlay,#content .hobbyChoice{display:block;margin:4px auto;min-height:42px;padding:8px 15px;background:#a9efdc;color:#25594e;font-size:15px}
 #profile{max-height:88dvh;overflow-y:auto;pointer-events:auto}
 @media(orientation:landscape) and (max-height:420px){#profile #hobbyPlay{font-size:13px;padding:5px;min-height:34px}}
+
+.gameVersion{position:absolute;pointer-events:none;color:#6d4532;background:#fffaf0eb;border-radius:16px;font-size:12px;line-height:1.4;padding:3px 9px;font-variant-numeric:tabular-nums}
+#start .gameVersion{top:calc(20px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+#home .gameVersion{top:calc(var(--top) + 53px);right:max(2%,50% - 255px)}
+main:has(#resetZoom:not([hidden])) #home .gameVersion{visibility:hidden}
+@media(orientation:landscape) and (max-height:600px){#home .gameVersion{left:max(8px,env(safe-area-inset-left));right:auto;top:var(--top)}}
+#pop:has(.roomList){width:min(96%,430px);padding:13px 12px 10px;max-height:91dvh}
+#pop:has(.roomList) #caption{font-size:17px;margin:0 0 7px}
+#roomCount{display:inline-block;color:#225d54;background:#d2f3e5;border-radius:14px;font-size:14px;padding:5px 10px;margin-left:10px}
+#roomTip{display:block;margin:5px 0 1px;font-size:12px;font-weight:600;color:#835441;line-height:1.4;overflow-wrap:anywhere}
+.roomActions{display:grid;grid-template-columns:1fr 1fr .86fr;gap:5px;margin-bottom:7px}
+#content .roomActions button{margin:0;padding:7px 1px;min-height:39px;font-size:13px}
+#pop:has(.roomList) input{padding:8px;font-size:16px;margin-bottom:5px}
+#pop:has(.roomList) .filters button{padding:7px 9px;margin:2px;font-size:12px;min-height:32px}
+#content .roomList{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0 3px}
+.roomTile{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;min-width:0;border-radius:18px;background:#f4efe8;padding:3px;box-shadow:inset 0 0 0 1px #e6dbd3}
+.roomTile.here{background:#e7f8ed;box-shadow:inset 0 0 0 2px #6bc4a7}
+.roomTile.mainCat{background:#fff1cf;box-shadow:inset 0 0 0 2px #efb456}
+#content .roomTile .faceCard{flex:1;padding:5px 1px 3px;background:none;font-size:13px;min-height:81px}
+.roomTile .little{font-size:11px;margin-top:2px}
+.roomTile .kitty{line-height:27px;width:41px;margin:6px auto 3px}
+#content .roomTile .roomAction{display:flex;align-items:center;justify-content:center;gap:3px;padding:0 1px;min-height:42px;margin:2px 0 0;border-radius:14px;background:#137a6d;color:white;font-size:14px}
+#content .roomTile.here .roomAction{background:white;color:#534879;box-shadow:inset 0 0 0 1px #bfb6de}
+#content .roomTile.mainCat .roomAction{color:#92521d;background:transparent;box-shadow:none;font-size:13px}
+@media(max-width:355px){#pop:has(.roomList){padding-inline:7px}#content .roomList{gap:4px}#content .roomTile .faceCard{font-size:12px}#content .roomActions button{font-size:12px}}
+@media(orientation:landscape) and (max-height:600px){#pop:has(.roomList){width:min(92%,610px);max-height:95dvh;padding-block:6px}#content .roomList{grid-template-columns:repeat(5,minmax(0,1fr))}#pop:has(.roomList) #close{padding:6px 22px}#pop:has(.roomList) #caption{margin-bottom:4px}#roomTip{display:inline;margin-left:8px}}
 </style></head>
 <body>
 <div id="view"></div>
@@ -256,6 +282,8 @@ dialog .yes{background:#fc756b;color:white}
 'use strict';
 const $=id=>document.getElementById(id),PI=Math.PI,{sin,cos,max,min,abs}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 let render,started=false;
+const gameVersion='1.1';
+for(const screen of ['start','home'])block($(screen),'Ver. '+gameVersion,'gameVersion');
 $('start').onclick=()=>{if(started)return;started=true;$('start').hidden=true;begin()};
 const key='neko-osewa-v2',friends=['','ぎんちゃん','ちゃちゃ','くりーむ','くろすけ','みけちゃん','そら','ルナ','まろん','ごま','あお'],needs=[0,6,15,27,42,60,84,100,125,155,190],outfits=['なし','🎀 リボン','🌸 おはな','👑 おうかん','⭐ おほしさま'],prices=[0,0,9,24,48];
 friends.push('さくら','ラムネ','こはく','わたあめ','すみれ','みんと','ほたる','あずき','ゆず','しずく');
@@ -737,9 +765,15 @@ const ids=()=>friends.map((_,i)=>i).filter(owned);
 
 const shown=()=>S.solo?[S.partner]:[S.partner,...ids().filter(i=>i!==S.partner&&!S.rest.includes(i))].slice(0,21);
 const showing=i=>shown().includes(i);
-function invite(i){
- let list=shown().filter(j=>j!==i);if(list.length>=21)list.pop();
- const keep=new Set([...list,i]);S.solo=false;S.rest=ids().filter(j=>!keep.has(j))
+// Keep exactly the chosen cats in the room. A hidden 22nd cat should not
+// immediately fill a space the player just cleared.
+function toggleRoomCat(i){
+ if(!owned(i)||i===S.partner)return;
+ const list=shown(),at=list.indexOf(i);
+ if(at!==-1)list.splice(at,1);
+ else{if(list.length===21)list.pop();list.push(i)}
+ const keep=new Set(list);
+ S.solo=false;S.rest=ids().filter(j=>!keep.has(j))
 }
 
 const heartsAt=[0,2,6,12,20,32,48,68,92,120],level=i=>heartsAt.filter(n=>S.bonds[i]>=n).length;
@@ -762,7 +796,7 @@ const guide=[
  ['♥ なかまは いつ くるの？','おせわを さいごまで あそぶと ♥５。\nとちゅうで もどると ♥２（すぐ もどると ０）。\n🎁 ギフトは まいにち ♥３。\n🌟 おねがいを かなえると さらに ♥３ と シール！\nハートは つかっても へらないよ。'],
  ['🏥 びょういん','おへやの「びょういん」で けんこうチェック！ かぜの ときは せんせいの おくすりと にゅういんで ゆっくり やすむよ。いつでも ０コイン。ゲームの おはなしだよ。'],
  ['☀️ すきな あそび','ずかんで ねこを えらんで、みどりの ボタンを おそう。さいごまで あそぶと なかよし ＋２！'],
- ['🐾 ねこを よぶ・やすませる','「ずかん」で「やすむ」を おすと、おへやで おやすみ。「よぶ」で もどせるよ。\nねこを タップすると あいぼうに。なまえが でたら おすと ８もじまで かえられるよ。'],
+ ['🐾 ねこを よぶ・やすませる','「ずかん」で かおの 下の「よぶ」「やすむ」を おそう。かおを おすと くわしく みられるよ。\nねこを タップすると あいぼうに。なまえが でたら おすと ８もじまで かえられるよ。'],
  ['🏁 おともだちと かけっこ','「ふたりで」で あいてを えらび、「かけっこ」を おしてね。\nひだりが あいぼう。おうえんを ３かいで いっしょに ゴール。４かいで おいこせるよ！\nまだ ひとりなら ぎんちゃんが あそびにくるよ。'],
  ['💞 なかよしって なに？','さいごまで おせわで あいぼうに ＋１。ふたりで あそぶと かっても まけても ふたりに ＋２。おためしの 子は なかまに なってから たまるよ。\n２・６・１２ポイントで レベルアップ。Lv.２と４で おてがみが くるよ。'],
  ['🏆 パーティーと ごほうび','７しゅるいの おせわ、シール３まい、７ひきが Lv.２。どれか ひとつで パーティーと ティアラが もらえるよ！\n「もくひょう」で なんどでも あそべるよ。'],
@@ -806,6 +840,7 @@ function preview(msg,action){
  previewTimer=setTimeout(clearPreview,7200)
 }
 function welcome(){
+ if(!S.careCount&&!S.hearts)return preview('🐾 ここを おして おせわを はじめよう！',()=>switchPage(0));
  if(!S.readMail.includes('town'))return preview('🐾 ねこを タップで なまえが でるよ！',()=>openLetter('town'));
  if(S.readMail.includes(count()===1?'welcome':'play'))return;
  preview(count()===1?'💌 おせわで ♥５！ ♥６で '+nameOf(1)+'が くるよ':'💌 なかま・かけっこ・ごほうびの おしらせ',()=>openLetter(count()===1?'welcome':'play'))
@@ -852,28 +887,59 @@ const sign=button($('home'),'🌀',()=>{
  if(S.sick.includes(i))$('clinic').click();else routes()
 });
 sign.id='healthSign';sign.hidden=true;
-function gallery(p,items,select,info=closeness){
+function gallery(p,items,select,info=closeness,room=null){
  const search=document.createElement('input');search.type='search';search.placeholder='なまえで さがす';search.setAttribute('aria-label',search.placeholder);p.append(search);
  const filters=block(p,'','filters'),grid=block(p,'','faces');
+ if(room)grid.classList.add('roomList');
  let f=0,buttons=[];
+ function updateRoom(){
+  const visible=shown();room(visible);
+  for(const tile of grid.children){
+   const b=tile.querySelector('[data-cat]');if(!b)continue;
+   const i=Number(b.dataset.cat),here=visible.includes(i);
+   tile.classList.toggle('here',here);
+   tile.querySelector('.little').textContent=info(i,here);
+   const action=tile.querySelector('button.roomAction');
+   if(action){
+    action.textContent=here?'🌙 やすむ':'＋ よぶ';
+    action.setAttribute('aria-label',nameOf(i)+(here?'を やすませる':'を おへやに よぶ'))
+   }
+  }
+ }
+ function change(i){
+  toggleRoomCat(i);save();hud();
+  if(f===1||f===7)draw();else updateRoom()
+ }
  function draw(){
   grid.replaceChildren();buttons.forEach((b,j)=>b.classList.toggle('yes',j===f));
-  const list=items.filter(i=>[true,showing(i),i>=21&&level(i)<4,i>=11&&i<21,level(i)>=4,S.sex[i]===0,S.sex[i]===1][f]&&nameOf(i).includes(search.value.trim()));
+  const visible=new Set(shown());
+  const list=items.filter(i=>[true,visible.has(i),i>=21&&level(i)<4,i>=11&&i<21,level(i)>=4,S.sex[i]===0,S.sex[i]===1,!visible.has(i)][f]&&nameOf(i).includes(search.value.trim()));
   for(const i of list){
-   const b=button(grid,'',()=>select(i),'faceCard');b.dataset.cat=i;
+   const tile=room?block(grid,'','roomTile'):grid;
+   const b=button(tile,'',()=>select(i),'faceCard');b.dataset.cat=i;
    const icon=block(b,'• ᴥ •','kitty');icon.style.setProperty('--coat',furHex(i));
-   block(b,(i===hintCat()?(S.sick.includes(i)?'🌀 ':'🐾 '):'')+(S.sex[i]?'♂ ':'♀ ')+nameOf(i));block(b,info(i),'little')
+   block(b,(i===hintCat()?(S.sick.includes(i)?'🌀 ':'🐾 '):'')+(S.sex[i]?'♂ ':'♀ ')+nameOf(i));block(b,info(i,visible.has(i)),'little');
+   if(room){
+    if(i===S.partner){tile.classList.add('mainCat');block(tile,'★ あいぼう','roomAction')}
+    else button(tile,'',()=>change(i),'roomAction').dataset.toggleCat=i
+   }
   }
-  if(!list.length)block(grid,'いないよ')
+  if(!list.length)block(grid,'いないよ');
+  if(room)updateRoom()
  }
- search.oninput=draw;buttons=['すべて','おへや','こねこ','ひみつ','Lv.4〜','♀ メス','♂ オス'].map((s,j)=>button(filters,s,()=>{f=j;draw()}));draw()
+ search.oninput=draw;
+ const names=['すべて','おへや','こねこ','ひみつ','Lv.4〜','♀ メス','♂ オス'];
+ if(room)names.push('おやすみ');
+ buttons=names.map((s,j)=>button(filters,s,()=>{f=j;draw()}));draw()
 }
 function roster(){
  const p=pop('🐾 ずかん　'+ids().length+' / 100','');
- block(p,'おへや '+shown().length+' / 21　・　おともだち '+ids().filter(i=>i&&i<21).length+' / 20','summary');
- button(p,'あいぼうだけ',()=>{S.solo=true;refresh()});
- button(p,ids().length>21?'21ひき よぶ':'みんな よぶ',()=>{S.solo=false;S.rest=[];refresh()});
- button(p,'まだの子',()=>inbox(2));
+ const n=block($('caption'),'',''),tip=block($('caption'),'','');
+ n.id='roomCount';tip.id='roomTip';n.setAttribute('aria-live','polite');
+ const actions=block(p,'','roomActions');
+ button(actions,'あいぼうだけ',()=>{S.solo=true;refresh()});
+ button(actions,ids().length>21?'21ひき よぶ':'みんな よぶ',()=>{S.solo=false;S.rest=[];refresh()});
+ button(actions,'まだの子',()=>inbox(2));
  function refresh(){save();hud();roster()}
  gallery(p,ids(),i=>{
   const d=pop(nameOf(i)+'　'+sexName(i),familyText(i)+'\n'+closeness(i)+'　'+S.bonds[i]+'pt');
@@ -881,11 +947,14 @@ function roster(){
   button(d,'🎀 きせかえ',()=>dress(0,i));
   if(i!==S.partner){
    button(d,'あいぼうに する',()=>{closePop();setPartner(i)},'yes');
-   button(d,showing(i)?'やすむ':'よぶ',()=>{if(showing(i))S.rest.push(i);else invite(i);refresh()},'mint');
+   button(d,showing(i)?'やすむ':'よぶ',()=>{toggleRoomCat(i);refresh()},'mint');
    if(!showing(i)&&shown().length===21)block(d,'よぶと さいごの子が やすむよ')
   }else button(d,'なまえ',renamePartner);
   button(d,'ずかんへ',roster)
- },i=>(i===S.partner?'★ ':showing(i)?'🏠 ':'')+(smallCat(i)?'🍼':'')+'Lv.'+level(i))
+ },(i,here)=>(here?'おへや':'おやすみ')+'・'+(smallCat(i)?'🍼':'')+'Lv.'+level(i),list=>{
+  n.textContent='おへや '+list.length+' / 21';
+  tip.textContent=unsaved?'ほぞんできなかったよ':list.length===21?'よぶと '+nameOf(list.at(-1))+' が やすむよ':'おともだち '+ids().filter(i=>i&&i<21).length+' / 20　・　かおで くわしく'
+ })
 }
 
 $('pals').onclick=roster;
@@ -3018,7 +3087,9 @@ function transfers(){
  }
  portButton(p,'🎁 うけとる','receiveSave',receiveSave,'mint');
  portButton(p,'🗂️ まえの データ','previousSave',historyList);
- block(p,'LINEで あそんだ人は 先に おくる → コピー。Chromeで うけとろう。Safariから ホームの ねこへも おなじだよ。じどうで いっしょには ならないよ。','portNote')
+ const more=document.createElement('details');p.append(more);
+ const label=document.createElement('summary');label.textContent='ひきつぎの やりかた';more.append(label);
+ block(more,'① いまの ねこを おくる → コピー\n② あたらしい 画面で うけとる → はりつける\nLINEから Chromeへ、Safariから ホームへも おなじだよ。あとで あそんだ分は もういちど おくってね。','portNote')
 }
 async function sendSave(){
  const p=portPage('📦 この子を おくる','うけとる ゲームで「ひきつぎ」→「うけとる」を おしてね。');
