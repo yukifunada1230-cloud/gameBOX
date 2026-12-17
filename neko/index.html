@@ -240,7 +240,17 @@ main:has(#resetZoom:not([hidden])) #home .gameVersion{visibility:hidden}
 @media(orientation:landscape) and (max-height:600px){#home .gameVersion{left:max(8px,env(safe-area-inset-left));right:auto;top:var(--top)}}
 #pop:has(.roomList){width:min(96%,430px);padding:13px 12px 10px;max-height:91dvh}
 #pop:has(.roomList) #caption{font-size:17px;margin:0 0 7px}
-#roomCount{display:inline-block;color:#225d54;background:#d2f3e5;border-radius:14px;font-size:14px;padding:5px 10px;margin-left:10px}
+#catCounts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:5px}
+#catCounts .tally{border-radius:15px;background:#d2f3e5;color:#195c50;padding:5px 2px;font-size:13px;line-height:1.3}
+#catCounts .tally:last-child{background:#ffebcc;color:#80441d}
+#catCounts strong{display:block;font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums}
+#catCounts small{font-size:12px;font-weight:600}
+@media(max-width:355px){#catCounts .tally{font-size:12px}}
+@media(orientation:landscape) and (max-height:600px){
+ #catCounts{margin-top:2px}
+ #catCounts .tally{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 1px;font-size:12px;flex-wrap:wrap}
+ #catCounts strong{font-size:18px}
+}
 #roomTip{display:block;margin:5px 0 1px;font-size:12px;font-weight:600;color:#835441;line-height:1.4;overflow-wrap:anywhere}
 .roomActions{display:grid;grid-template-columns:1fr 1fr .86fr;gap:5px;margin-bottom:7px}
 #content .roomActions button{margin:0;padding:7px 1px;min-height:39px;font-size:13px}
@@ -282,7 +292,7 @@ main:has(#resetZoom:not([hidden])) #home .gameVersion{visibility:hidden}
 'use strict';
 const $=id=>document.getElementById(id),PI=Math.PI,{sin,cos,max,min,abs}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 let render,started=false;
-const gameVersion='1.1';
+const gameVersion='1.2';
 for(const screen of ['start','home'])block($(screen),'Ver. '+gameVersion,'gameVersion');
 $('start').onclick=()=>{if(started)return;started=true;$('start').hidden=true;begin()};
 const key='neko-osewa-v2',friends=['','ぎんちゃん','ちゃちゃ','くりーむ','くろすけ','みけちゃん','そら','ルナ','まろん','ごま','あお'],needs=[0,6,15,27,42,60,84,100,125,155,190],outfits=['なし','🎀 リボン','🌸 おはな','👑 おうかん','⭐ おほしさま'],prices=[0,0,9,24,48];
@@ -854,7 +864,7 @@ function openLetter(id){
  if(m.cat!=null){meow(m.cat,'letter');if(!m.id.includes('pal0-')||m.id.endsWith('-'+S.family.length))playLink(p,m.cat)}
  button(p,'もどる',()=>inbox(m.cat==null?0:1));button(p,'あそびかた',()=>inbox(2),'yes')
 }
-function inbox(tab=0){
+function inbox(tab=0,showPals=false){
  const p=pop('💌 おてがみ',''),tabs=block(p,'','tabs'),all=mailbox();
  const groupOf=i=>all.filter(m=>(m.cat==null?0:1)===i);
  pageTitle.forEach((s,i)=>{
@@ -862,11 +872,15 @@ function inbox(tab=0){
   button(tabs,s+(n?' '+n:''),()=>inbox(i),i===tab?'yes':'')
  });
  if(tab===2){
-  block(p,nextCat(),'summary');
+  const progress=block(p,'おともだち　'+ids().filter(i=>i>0&&i<21).length+'しゅるい（ぜんぶで 20しゅるい）','summary');
+  block(progress,nextCat());
+  const pals=document.createElement('details'),label=document.createElement('summary');
+  label.textContent='🐾 おともだち いちらん';pals.append(label);p.append(pals);
+  for(let i=1;i<21;i++)block(pals,(owned(i)?'✓ ':'♡ ')+(owned(i)||i<11?nameOf(i):'？？？')+(i<11?'　♥'+needs[i]:'　おさんぽ'),'threshold')
+  pals.open=showPals;
   for(const [j,[name,t]] of guide.entries()){
    const d=document.createElement('details'),title=document.createElement('summary');title.textContent=name;d.append(title);p.append(d);
-   d.open=j===0;block(d,t,'paper');
-   if(!j)for(let i=1;i<21;i++)block(d,(owned(i)?'✓ ':'♡ ')+(owned(i)||i<11?nameOf(i):'？？？')+(i<11?'　♥'+needs[i]:'　おさんぽ'),'threshold')
+   d.open=!showPals&&j===0;block(d,t,'paper');
   }
  }else{
   const list=groupOf(tab).reverse().sort((a,b)=>Number(unread(b))-Number(unread(a)));
@@ -933,15 +947,21 @@ function gallery(p,items,select,info=closeness,room=null){
  buttons=names.map((s,j)=>button(filters,s,()=>{f=j;draw()}));draw()
 }
 function roster(){
- const p=pop('🐾 ずかん　'+ids().length+' / 100','');
- const n=block($('caption'),'',''),tip=block($('caption'),'','');
- n.id='roomCount';tip.id='roomTip';n.setAttribute('aria-live','polite');
+ const p=pop('🐾 ずかん',''),cats=ids();
+ const counts=block($('caption'),'');counts.id='catCounts';counts.setAttribute('aria-live','polite');
+ function tally(label,limit){
+  const card=block(counts,'','tally'),value=document.createElement('strong'),max=document.createElement('small');
+  max.textContent=limit+'ひきまで';card.append(label,value,max);return value
+ }
+ const room=tally('おへやにいる',21),total=tally('かっているねこ ぜんぶ',100);
+ total.textContent=cats.length+'ひき';
+ const tip=block($('caption'),'');tip.id='roomTip';
  const actions=block(p,'','roomActions');
  button(actions,'あいぼうだけ',()=>{S.solo=true;refresh()});
- button(actions,ids().length>21?'21ひき よぶ':'みんな よぶ',()=>{S.solo=false;S.rest=[];refresh()});
- button(actions,'まだの子',()=>inbox(2));
+ button(actions,cats.length>21?'21ひき よぶ':'みんな よぶ',()=>{S.solo=false;S.rest=[];refresh()});
+ button(actions,'まだの子',()=>inbox(2,true));
  function refresh(){save();hud();roster()}
- gallery(p,ids(),i=>{
+ gallery(p,cats,i=>{
   const d=pop(nameOf(i)+'　'+sexName(i),familyText(i)+'\n'+closeness(i)+'　'+S.bonds[i]+'pt');
   playLink(d,i);button(d,'🔍 くわしく',()=>profile(i));
   button(d,'🎀 きせかえ',()=>dress(0,i));
@@ -952,8 +972,8 @@ function roster(){
   }else button(d,'なまえ',renamePartner);
   button(d,'ずかんへ',roster)
  },(i,here)=>(here?'おへや':'おやすみ')+'・'+(smallCat(i)?'🍼':'')+'Lv.'+level(i),list=>{
-  n.textContent='おへや '+list.length+' / 21';
-  tip.textContent=unsaved?'ほぞんできなかったよ':list.length===21?'よぶと '+nameOf(list.at(-1))+' が やすむよ':'おともだち '+ids().filter(i=>i&&i<21).length+' / 20　・　かおで くわしく'
+  room.textContent=list.length+'ひき';
+  tip.textContent=unsaved?'ほぞんできなかったよ':list.length===21?'よぶと '+nameOf(list.at(-1))+' が やすむよ':'かおを おすと くわしく みられるよ'
  })
 }
 
@@ -961,7 +981,7 @@ $('pals').onclick=roster;
 function goals(){
  const p=pop('🏆 もくひょう','');
  block(p,nextCat()+'\nさいごまで あそぶと ♥５','summary');
- button(p,'なかまの ふやしかた',()=>inbox(2));
+ button(p,'なかまの ふやしかた',()=>inbox(2,true));
  button(p,'🌱 かぞく',family,'mint');
  missions(p);
  const scores=totals();
