@@ -213,6 +213,25 @@ dialog .yes{background:#fc756b;color:white}
 @media(max-width:440px){#dock .switch button{padding:9px 7px;font-size:13px;white-space:nowrap}#dock .switch{gap:3px}}
 @media(max-width:335px){#dock .switch button{font-size:12px;padding:9px 5px}}
 @media(max-height:460px){#start #transferStart{font-size:12px;padding:8px;right:4px}}
+
+#home.playacting :is(#say,#peek,#labels,#healthSign){visibility:hidden}
+#pfBubble,#pfPanel{position:absolute;left:50%;translate:-50% 0;max-width:96%;width:max-content;text-align:center;animation:rise .3s ease-out}
+#pfBubble{top:calc(var(--top) + 67px);padding:8px 14px;white-space:pre-line;line-height:1.4;font-size:clamp(12px,3.7vw,16px);overflow-wrap:anywhere;border-radius:20px;background:#fffdfa;box-shadow:0 4px #a2744740;color:#713a2b}
+#pfBubble:after{content:'';position:absolute;top:99%;left:50%;border:10px solid transparent;border-top:12px solid #fffdfa}
+#pfPanel{display:flex;align-items:stretch;gap:6px;bottom:calc(var(--bt) + var(--dock) + 12px)}
+#pfPanel button{font-size:clamp(12px,3.6vw,16px);min-height:47px;padding:6px 12px;border-radius:20px;border:2px solid white;box-shadow:0 3px #8c4b2960;background:#ffde95;line-height:1.3;white-space:pre-line}
+#pfPanel #pfStop{background:#b7f5dd}
+#pfPanel button:disabled{background:#f2e7dd;color:#896249}
+@media(orientation:landscape) and (max-height:600px){
+ #pfBubble{left:2%;translate:0 0;top:60px;max-width:26%;font-size:12px;padding:6px}
+ #pfBubble:after{left:90%;top:35%;border-top-color:transparent;border-left-color:#fffdfa}
+ #pfPanel{left:25%;bottom:7px;max-width:48%}
+ #pfPanel button{min-height:37px;padding:4px 6px;font-size:11px}
+}
+
+#profile #hobbyPlay,#content .hobbyChoice{display:block;margin:4px auto;min-height:42px;padding:8px 15px;background:#a9efdc;color:#25594e;font-size:15px}
+#profile{max-height:88dvh;overflow-y:auto;pointer-events:auto}
+@media(orientation:landscape) and (max-height:420px){#profile #hobbyPlay{font-size:13px;padding:5px;min-height:34px}}
 </style></head>
 <body>
 <div id="view"></div>
@@ -226,7 +245,7 @@ dialog .yes{background:#fc756b;color:white}
 <div id="tools"><div><button class="tool" id="gift"><b>🎁</b>ギフト</button><button class="tool" id="mail"><b>💌</b>おてがみ<span id="badge" hidden></span></button><button class="tool" id="quest"><b>🏆</b>もくひょう</button></div>
 <div><button class="tool" id="dress"><b>🎀</b>きせかえ</button><button class="tool" id="rename"><b>✏️</b>なまえ</button><button class="tool" id="pals"><b>🐾</b>ずかん</button></div></div>
 <div id="say"></div><button id="peek" hidden></button><div id="dock"></div></div>
-<button id="resetZoom" hidden>1× に もどす</button><section id="profile" hidden><button id="prevCat">◀</button><strong id="profileName"></strong><button id="nextCat">▶</button><div id="profileText"></div><button id="indexCats">ずかん</button><button id="useCat"></button></section><button id="cheer" hidden></button><div id="scene" hidden><div id="activity"><span id="title"></span><div class="track"><div id="time"></div></div></div></div>
+<button id="resetZoom" hidden>1× に もどす</button><section id="profile" hidden><button id="prevCat">◀</button><strong id="profileName"></strong><button id="nextCat">▶</button><div id="profileText"></div><button id="hobbyPlay"></button><button id="indexCats">ずかん</button><button id="useCat"></button></section><button id="cheer" hidden></button><div id="scene" hidden><div id="activity"><span id="title"></span><div class="track"><div id="time"></div></div></div></div>
 <div id="status" hidden></div><div id="sleep" hidden>💤</div><button id="back" hidden>🏠 おへやに もどる</button>
 <button id="musicToggle" aria-label="おんがく" hidden>🎵</button>
 <button id="sound" aria-label="おと" hidden></button>
@@ -627,6 +646,7 @@ function add(h){let n=count();S.hearts=min(999999,S.hearts+h);save();hud();say(c
 function begin(){$('home').hidden=$('sound').hidden=$('musicToggle').hidden=false;hud();say();audio();meow(S.partner,'welcome');welcome();if(!render&&$('notice').hidden){$('notice').hidden=false;$('notice').textContent='3Dの おへやを じゅんびちゅう…'}}
 function button(p,s,fn,cls=''){let b=document.createElement('button');b.className=cls;b.textContent=s;b.onclick=fn;p.append(b);return b}
 function pop(title,msg){
+ if(playfight)finishPlayfight();
  $('caption').textContent=title;let d=$('content');d.replaceChildren();if(msg){let t=document.createElement('p');t.textContent=msg;d.append(t)}
  if(!$('pop').open)$('pop').showModal();$('content').scrollTop=0;tone(550,740,.18,.053);return d
 }
@@ -738,8 +758,10 @@ function block(p,s,cls=''){
 }
 const pageTitle=['📣 おしらせ','💌 ねこから','📖 あそびかた'];
 const guide=[
+ ['🐾 けんか しちゃったら','おへやに ３びき いじょう いると、おもちゃの とりあいに なることも。ふたりを タップするか「とめる」で なかなおり。おやつは １こを はんぶんこ。まっても だいじょうぶ！'],
  ['♥ なかまは いつ くるの？','おせわを さいごまで あそぶと ♥５。\nとちゅうで もどると ♥２（すぐ もどると ０）。\n🎁 ギフトは まいにち ♥３。\n🌟 おねがいを かなえると さらに ♥３ と シール！\nハートは つかっても へらないよ。'],
  ['🏥 びょういん','おへやの「びょういん」で けんこうチェック！ かぜの ときは せんせいの おくすりと にゅういんで ゆっくり やすむよ。いつでも ０コイン。ゲームの おはなしだよ。'],
+ ['☀️ すきな あそび','ずかんで ねこを えらんで、みどりの ボタンを おそう。さいごまで あそぶと なかよし ＋２！'],
  ['🐾 ねこを よぶ・やすませる','「ずかん」で「やすむ」を おすと、おへやで おやすみ。「よぶ」で もどせるよ。\nねこを タップすると あいぼうに。なまえが でたら おすと ８もじまで かえられるよ。'],
  ['🏁 おともだちと かけっこ','「ふたりで」で あいてを えらび、「かけっこ」を おしてね。\nひだりが あいぼう。おうえんを ３かいで いっしょに ゴール。４かいで おいこせるよ！\nまだ ひとりなら ぎんちゃんが あそびにくるよ。'],
  ['💞 なかよしって なに？','さいごまで おせわで あいぼうに ＋１。ふたりで あそぶと かっても まけても ふたりに ＋２。おためしの 子は なかまに なってから たまるよ。\n２・６・１２ポイントで レベルアップ。Lv.２と４で おてがみが くるよ。'],
@@ -794,7 +816,7 @@ function openLetter(id){
  save();updatePost();
  const p=pop(m.cat==null?'📣 '+m.from:'💌 '+m.from,'');
  block(p,m.text,'paper');
- if(m.cat!=null)meow(m.cat,'letter');
+ if(m.cat!=null){meow(m.cat,'letter');if(!m.id.includes('pal0-')||m.id.endsWith('-'+S.family.length))playLink(p,m.cat)}
  button(p,'もどる',()=>inbox(m.cat==null?0:1));button(p,'あそびかた',()=>inbox(2),'yes')
 }
 function inbox(tab=0){
@@ -855,7 +877,7 @@ function roster(){
  function refresh(){save();hud();roster()}
  gallery(p,ids(),i=>{
   const d=pop(nameOf(i)+'　'+sexName(i),familyText(i)+'\n'+closeness(i)+'　'+S.bonds[i]+'pt');
-  button(d,'🔍 くわしく',()=>profile(i));
+  playLink(d,i);button(d,'🔍 くわしく',()=>profile(i));
   button(d,'🎀 きせかえ',()=>dress(0,i));
   if(i!==S.partner){
    button(d,'あいぼうに する',()=>{closePop();setPartner(i)},'yes');
@@ -912,10 +934,21 @@ $('cheer').onclick=()=>{
  if(cheers===1||cheers===4)meow(S.partner,'pounce')
 };
 const swatches=['#ffac59','#888798','#edc79f','#efdbaf','#505069','#fe9868','#b6bdce','#96624d','#e9a55c','#343244','#859cb3'];
-let viewCat=-1;
+let viewCat=-1,hobbyKind=0,hobbyCat=0;
+const pastime=['💗 すりすり','🎁 かくれんぼ','⭐ ジャンプ','🐾 ふみふみ','💗 おでこ ごっつん','😉 ウインク','🦋 ちょうちょと あそぶ','🎵 うたを うたう','💤 おひるね','⚽ ボールあそび','🎶 ダンス','🌸 はなびら おいかけっこ','💦 みずあそび','💎 たからさがし','☁️ ふわっと ジャンプ','🌙 おつきみ','🌀 くるくるダンス','⭐ ほしを かぞえる','🍪 おやつ あそび','☀️ ひなたぼっこ','🫧 みずたま あそび'];
+const hobbyOf=i=>traits.indexOf(traits[i]);
+function startHobby(i){
+ if(!owned(i)||!ready||!started||mode!==-1||performance.now()<lock)return;
+ hobbyKind=hobbyOf(i);hobbyCat=i;closePop();if(viewCat>=0)endProfile();startGame(10)
+}
+$('hobbyPlay').onclick=()=>startHobby(viewCat);
+function playLink(p,i){
+ if(owned(i))button(p,pastime[hobbyOf(i)]+' で あそぶ',()=>startHobby(i),'mint hobbyChoice')
+}
 function profile(i,m=-1){
  mother=m; const mom=S.family[m];
  closePop();viewCat=i;angle=0;pitch=.23;$('home').hidden=true;$('profile').hidden=false;
+ $('hobbyPlay').hidden=!!mom;$('hobbyPlay').textContent=pastime[hobbyOf(i)]+' で あそぶ';
  $('profileName').textContent=(i?'No.'+i+'　':'★ ')+(mom?mom.name:nameOf(i));
  $('profileText').textContent=sexName(i)+' ・ '+motifs[i]+' ・ '+familyText(i)+'\n'+traits[i]+'　'+closeness(i);
  $('profileText').textContent=mom?(m+1)+'だいめの おかあさん♡':$('profileText').textContent+'\nすきなもの '+(S.tastes[i]&(1<<favorite(i))?menu[favorite(i)]:'？？？ おやつを あげてね');
@@ -1132,6 +1165,7 @@ $('gift').onclick=()=>{let d=day(),got=S.days.includes(d);if(!got){S.days=[...S.
 
 sceneLines[9]='tap';
 function startGame(i){
+ if(playfight)finishPlayfight();
  if(mode!==-1||!started||performance.now()<lock)return;if(!ready){say('3Dを よみこんでから あそぼう！');return}
  clearPreview();mode=i;elapsed=0;sceneStart=performance.now();angle=0;pitch=.21;
  if(i===9)visitPhase=-1;
@@ -1144,7 +1178,9 @@ function startGame(i){
  if(i===4)$('title').textContent=roads[route];
  if(i===1){if(outing)$('title').textContent='☕ '+menu[dish];if(dish===6)$('status').textContent='ぺろぺろ ごくごく…'}
  if(i===9){$('title').textContent='🏥 しんさつ';$('status').textContent='せんせい、こんにちは！'}
-cueIndex=0;if(!ac||ac.state!=='running')audio();if(i===0)petSound();meow(S.partner,sceneLines[i],i===5?.73:.91)
+cueIndex=0;if(!ac||ac.state!=='running')audio();if(i===0)petSound();if(i===10){
+  $('title').textContent=pastime[hobbyKind];$('status').textContent=nameOf(hobbyCat)+' ・ '+traits[hobbyCat];meow(hobbyCat,hobbyKind===19||hobbyKind===8?'sleep':'play')
+ }else meow(S.partner,sceneLines[i],i===5?.73:.91)
 }
 function trackActivity(activity){
  const k=S.partner, exercise=activity===4||activity===2||activity===6;
@@ -1156,6 +1192,13 @@ function trackActivity(activity){
  }
 }
 function finish(){
+ if(mode===10){
+  const won=ready&&elapsed>=11.95;
+  responses.length=0;endPurr();hush();mode=-1;lock=performance.now()+280;angle=0;pitch=.29;
+  $('cheer').hidden=$('scene').hidden=$('back').hidden=$('status').hidden=$('sleep').hidden=true;$('home').hidden=false;
+  if(won){S.bonds[hobbyCat]=min(9999,S.bonds[hobbyCat]+2);pay(3);add(5)}
+  hud();setZoom(1);say(won?nameOf(hobbyCat)+' 💞 ＋２　♥ ＋５　🪙 ＋３':'また あそぼうね！');return
+ }
 
  if(mode===9){
   const healed=ready&&elapsed>=12;
@@ -1230,7 +1273,53 @@ function openClinic(){
  block(p,'０コイン ・ いままで '+S.visits+'かい きたよ。\nおくすりは ゲームの なかだけだよ。','paper')
 }
 
+
+let playfight=null,pfNext=0,pfLast=-1;
+const pfPanel=block($('home'),''),pfBubble=block($('home'),'');
+pfPanel.id='pfPanel';pfBubble.id='pfBubble';pfPanel.hidden=pfBubble.hidden=true;
+pfBubble.setAttribute('role','status');
+const pfStop=button(pfPanel,'🖐 とめる',()=>makePeace('hand'));
+const pfSnack=button(pfPanel,'',()=>makePeace('snack'));
+pfStop.id='pfStop';pfSnack.id='pfSnack';
+function playfightAllowed(){
+ return started&&ready&&mode===-1&&viewCat<0&&page<0&&!$('pop').open&&!$('home').hidden&&editRoom.hidden&&!document.hidden&&zoomFactor===1&&!S.sick.length
+}
+function startPlayfight(kind=Math.floor(Math.random()*3)){
+ if(playfight||![0,1,2].includes(kind)||!playfightAllowed())return false;
+ const list=shown();if(list.length<3)return false;
+ const pick=()=>list.splice(Math.floor(Math.random()*list.length),1)[0];
+ const a=pick(),b=pick(),snack=S.stock.findIndex((n,i)=>n>0&&snackAt(i));
+ playfight={kind,a,b,start:performance.now(),peace:0,snack,shared:false};
+ pfLast=kind;
+ pfPanel.hidden=pfBubble.hidden=false;
+ $('home').classList.add('playacting');
+ pfSnack.disabled=snack<0;
+ pfSnack.textContent=snack<0?'🍪 おやつ ０こ':'🍪 おやつ １こ わける\n'+menu[snack]+' ×'+S.stock[snack];
+ pfBubble.textContent=nameOf(a)+' と '+nameOf(b)+'\n'+['🧶 ボール、ぼくも あそびたい！','🪶 じゃらし、つぎは わたし！','💤 いま ねてたのに〜！'][kind];
+ meow(a,'tap',.62);
+ return true
+}
+function finishPlayfight(){
+ playfight=null;pfBubble.hidden=pfPanel.hidden=true;
+ $('home').classList.remove('playacting');
+ pfNext=performance.now()+65000+Math.random()*55000
+}
+function makePeace(how){
+ const f=playfight;
+ if(!f||f.peace||!playfightAllowed())return;
+ if(how==='snack'){
+  if(!snackAt(f.snack)||!S.stock[f.snack])return;
+  S.stock[f.snack]--;save();
+  if(unsaved){S.stock[f.snack]++;pfSnack.disabled=true;pfBubble.textContent='おやつは そのまま。「とめる」を おしてね';return}
+  f.shared=true
+ }
+ f.peace=performance.now();pfPanel.hidden=true;
+ pfBubble.textContent=f.shared?'🍪 はんぶんこ！ なかなおり♡':how==='wait'?'ごめんね。いっしょに あそぼう♡':'💕 ありがとう！ なかなおり！';
+ tone(630,860,.25,.052);meow(f.b,'full',.71)
+}
+
 function switchPage(i){
+ if(playfight)finishPlayfight();
  clinicKey.hidden=transferKey.hidden=i>=0;
  page=i;tray.hidden=i<0;$('home').classList.toggle('open',i>=0);
  menuKey.textContent=i<0?'🐾 メニュー':'× とじる';
@@ -1239,7 +1328,8 @@ function switchPage(i){
  document.documentElement.style.setProperty('--dock',dock.offsetHeight+'px')
 }
 switchPage(-1);
-function setZoom(v){zoomFactor=clamp(v,.72,2.65);$('resetZoom').hidden=abs(zoomFactor-1)<.01}
+function setZoom(v){
+ if(playfight)finishPlayfight();zoomFactor=clamp(v,.72,2.65);$('resetZoom').hidden=abs(zoomFactor-1)<.01}
 $('resetZoom').onclick=()=>{setZoom(1);angle=0;pitch=.29};
 window.addEventListener('resize',hud);setInterval(()=>{if(started&&dayShown!==day())hud()},1200);
 
@@ -2092,6 +2182,10 @@ function crowd(k,i,j,t,total,main){
 const cats=[cat(0)],labels=[];
 let tagged=-1,tagUntil=0;
 function select(i){
+ if(playfight){
+  if(playfight.a===i||playfight.b===i){makePeace('hand');return}
+  finishPlayfight()
+ }
  if(viewCat>=0||!editRoom.hidden)return;
  if(page>=0)switchPage(-1);
  setPartner(i);tagged=i;tagUntil=performance.now()+2600
@@ -2116,7 +2210,8 @@ cv.addEventListener('wheel',e=>{if(started&&editRoom.hidden){e.preventDefault();
 cv.onpointerdown=e=>{if(!started||!editRoom.hidden||drag||touches.size>1)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,a:angle,p:pitch,moved:false};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.moved=true;
- if(drag.moved){angle=drag.a-dx*2*PI/W;pitch=clamp(drag.p+dy*3/H,.06,1.23)}
+ if(drag.moved){angle=drag.a-dx*2*PI/W;
+ if(playfight)finishPlayfight();pitch=clamp(drag.p+dy*3/H,.06,1.23)}
 };
 cv.onpointercancel=()=>drag=null;
 cv.onpointerup=e=>{
@@ -2270,7 +2365,349 @@ function careAnimation(k,p){
  }else{head.rotation.z=.173*sin(4*p);legs[3].rotation.x-=.92*max(0,sin(5*p))}
 }
 
+
+const squabble=group(scene),pfYarn=ball(squabble,0,0),pfWand=group(squabble),pfPillow=bed(squabble,0,0),pfMorsels=group(squabble);
+pfYarn.scale.setScalar(.87);pfPillow.scale.setScalar(.87);
+line(pfWand,wood,.039,[-.7,0,0],[0,.036,0],[.47,.035,0]);
+for(let i=-1;i<=1;i++)egg(pfWand,[pink,gold,teal][i+1],.63,.064+i*.063,.078*i,.236,.073,.078).rotation.y=-i*.47;
+egg(pfWand,milk,.408,.056,0,.1);
+for(const side of [-1,1]){
+ const snack=mesh(pfMorsels,charm,side<0?pink:gold,side*.44,.218,1.1);
+ snack.rotation.x=-.53;snack.scale.setScalar(.145)
+}
+const pfHearts=[-1,0,1].map((s,i)=>mesh(squabble,charm,[0xff92a5,0xf74272,0xff698d][i],0,0,0));
+const pfAnger=[-1,1].map(side=>{
+ const lines=group(squabble);
+ for(let i=0;i<4;i++){
+  const corner=group(lines);
+  corner.rotation.z=i*PI*.5;
+  line(corner,0xd24449,.025,[.03,.188,0],[.064,.084,0],[.184,.041,0])
+ }
+ return lines
+});
+function playfightFrame(ms,list){
+ squabble.visible=false;
+ if(!playfightAllowed()||list.length<3){
+  if(playfight)finishPlayfight();else if(!ready||list.length<3)pfNext=0;
+  return
+ }
+ if(!playfight){
+  if(!pfNext)pfNext=ms+22000+Math.random()*34000;
+  if(ms<pfNext||drag||touches.size||!$('peek').hidden||ms<tagUntil||hintCat()>=0)return;
+  startPlayfight(pfLast<0?Math.floor(Math.random()*3):(pfLast+1+Math.floor(Math.random()*2))%3);
+  if(!playfight)return
+ }
+ const f=playfight,sec=max(0,(ms-f.start)/1000);
+ if(!list.includes(f.a)||!list.includes(f.b)){finishPlayfight();return}
+ if(!f.peace&&sec>=12)makePeace('wait');
+ const happy=!!f.peace,after=happy?max(0,(ms-f.peace)/1000):0;
+ if(after>3.5){finishPlayfight();return}
+ const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+ const share=f.shared&&after<1.24,close=ease((after-(f.shared?.92:0))/.68),approach=ease(sec/1.25);
+ const x=1.42-.3*approach-.41*close;
+ const short=W>H&&H<=600;
+ look(0,1.06,.31,5.35,short?5.24:5.72,angle,.298,short?.46:.48);
+ if(short)cam.setViewOffset(W,H,-.065*W,.04*H,W,H);
+ squabble.visible=true;squabble.rotation.y=angle;
+ function position(o,x,z){o.position.x=x*cos(angle)+z*sin(angle);o.position.z=z*cos(angle)-x*sin(angle)}
+ snackBall.visible=false;
+ furniture.forEach(o=>{if(o.position.z*cos(angle)+o.position.x*sin(angle)>-2.4)o.visible=false});
+ // Keep onlookers behind the pair so their faces and the toy stay unobstructed.
+ const friends=list.filter(i=>i!==f.a&&i!==f.b);
+ friends.forEach((id,j)=>{
+  const k=cats[id],row=Math.floor(j/7),span=min(7,friends.length-row*7);
+  k.root.scale.setScalar(smallCat(id)?.275:.386);
+  position(k.root,(j%7-(span-1)/2)*.8,-1.89-row*.79);
+  k.root.rotation.y=angle+.16*sin(sec*2+id);
+  pose(k,sec+id,0,.066*max(0,sin(3*sec+id)))
+ });
+ const passing=sin(3.35*sec);
+ pfYarn.visible=!happy&&f.kind===0;
+ pfWand.visible=!happy&&f.kind===1;
+ pfPillow.visible=f.kind===2&&!happy;
+ pfPillow.position.set(-x,.22,-.01);
+ pfYarn.position.set(.42*passing,.32+.092*abs(cos(3.35*sec)),1.01);
+ pfYarn.rotation.z=-passing*1.82;
+ pfWand.position.set(.19*passing,.27+.11*abs(passing),1.05);pfWand.rotation.z=.24*passing;pfWand.rotation.y=.29*cos(sec*2);
+ pfMorsels.visible=share;pfMorsels.scale.y=1-ease((after-.88)/.36);
+ let j=-1;
+ for(const id of [f.a,f.b]){
+  const k=cats[id],side=(++j===0?-1:1),baby=smallCat(id),size=baby?.77:.91;
+  const doze=!happy&&f.kind===2&&j===0&&sec<1.69;
+  const paw=!happy&&!doze?max(0,-side*passing)**3:0;
+  const hop=!happy&&!doze&&f.kind===1?.225*paw:0;
+  const nap=f.kind===2&&!j&&!happy;
+  k.root.scale.setScalar(size);position(k.root,side*(x-.048*paw),.0);
+  k.root.position.y=nap?.455:.055;
+  k.root.rotation.y=angle-side*(happy?.32:.55);
+  pose(k,sec,1-approach,hop,doze||happy);
+  if(!k.brows)raceFace(k,id,sec);
+  k.head.rotation.set(doze?.24:share?.462:happy?-.095:.047,-side*(happy?.1:.15),doze?.245:happy?side*.153*sin(6*after):.105*passing);
+  k.head.position.y+=doze?-.21:share?-.14:happy?.052*sin(6*after):-.06*paw;
+  k.legs[j===0?1:3].rotation.x-=paw*1.04;
+  k.jaw.scale.y=happy?.35:.14+.71*paw;
+  k.links[0].rotation.z+=.34*sin((happy?3:10)*sec+side);
+  for(let n=0;n<2;n++){
+   const s=n?1:-1;
+   k.ears[n].rotation.z=-s*(happy?.26:doze?.51:.73);
+   k.brows[n].visible=!happy&&!doze;
+   k.brows[n].position.y=.155;k.brows[n].rotation.z=s*(.46+.085*passing);
+   k.hearts[n].visible=false;
+   if(!happy&&!doze)k.eyes[n].scale.y=.76-.125*paw
+  }
+  const flash=pfAnger[j];flash.visible=!happy&&!doze&&sec>.83;
+  flash.position.set(side*(x+.37),size*2.19+k.root.position.y+hop,.42);
+  flash.rotation.z=.13*passing;flash.scale.setScalar(.85+.2*paw)
+ }
+ pfHearts.forEach((o,i)=>{
+  const u=(after*.73+i/3)%1;
+  o.visible=happy;o.position.set((i-1)*(.33+.27*u),1.81+u*.97,.6);
+  o.scale.setScalar((i===1?.23:.15)*sin(PI*u));o.rotation.z=.16*sin(after*4+i)
+ })
+}
+
+// One small stage per personality. Build each once, only on first use.
+const hobbyProps=group(scene),hobbyStages=new Map();
+hobbyProps.visible=false;
+function hobbyStage(kind){
+ const g=group(hobbyProps),blue=0x60c7ff,lilac=0xb291ef;
+ const many=(n,f)=>Array.from({length:n},(_,j)=>f(j));
+ const sparkle=(n,type=6)=>many(n,()=>decal(g,type,0,0,0,.34));
+ const glow=(x,z,w,d,color)=>{
+  const spot=shadow(g,x,z,w,d,.092,.87);
+  spot.material.color.setHex(color);spot.material.blending=T.AdditiveBlending;return spot
+ };
+ const heartAt=(x,y,z,r)=>{const h=mesh(g,charm,0xff5275,x,y,z);h.scale.setScalar(r);return h};
+ const wrapped=(x,z,w)=>{
+  const gift=group(g,x,.09,z);
+  box(gift,teal,0,w*.37,0,w,w*.74,w*.89,.09);
+  box(gift,0x93eadb,0,w*.78,0,w*1.07,.15,w,.05);
+  box(gift,milk,0,w*.42,0,w*.19,w*.86,w*1.01,.02);
+  for(const s of [-1,1])egg(gift,pink,s*.15,w*.85+.13,0,.19,.1,.1).rotation.z=.43*s;
+  egg(gift,gold,0,w*.85+.1,.03,.1);bake(gift);return gift
+ };
+ const q={g};
+ switch(kind){
+ case 0:
+  q.buddy=group(g,1,.69,.61);
+  egg(q.buddy,0xf7b589,0,-.21,0,.36,.42,.32);
+  for(const s of [-1,1]){
+   egg(q.buddy,cream,.21*s,.51,0,.135,.43,.12).rotation.z=-s*.22;
+   egg(q.buddy,pink,.21*s,.54,.068,.07,.32,.068).rotation.z=-s*.22;
+   egg(q.buddy,cream,s*.22,-.45,.15,.15)
+  }
+  egg(q.buddy,cream,0,.13,0,.43,.37,.36);
+  for(const s of [-1,1])egg(q.buddy,ink,.16*s,.15,.33,.037,.05,.031);
+  egg(q.buddy,pink,0,.07,.36,.043,.032,.04);bake(q.buddy);q.h=heartAt(.72,2,.6,.19);break;
+ case 1:q.gift=wrapped(-.35,1.23,1.23);q.h=heartAt(.65,2,.5,.15);break;
+ case 2:q.star=decal(g,2,0,2.8,.47,.84);q.bits=sparkle(7);break;
+ case 3:
+  q.pillow=group(g,0,.21,.92);box(q.pillow,0xff96a0,0,0,0,1.73,.37,1.08,.18);
+  for(const s of [-1,1])egg(q.pillow,milk,s*.63,.16,0,.14,.04,.14);
+  q.h=heartAt(1,1.36,.62,.18);break;
+ case 4:
+  q.bell=group(g,.86,1.66,.76);
+  line(q.bell,teal,.019,[0,.11,0],[0,.94,0],[0,1.7,0]);
+  egg(q.bell,gold,0,0,0,.28,.31,.28);ring(q.bell,cream,0,-.12,0,.262,.036);
+  egg(q.bell,ink,0,-.06,.271,.049);q.bits=sparkle(4);break;
+ case 5:q.h=heartAt(0,0,0,.27);q.bits=sparkle(4);break;
+ case 6:q.fly=decal(g,0,0,0,0,.66);break;
+ case 7:
+  q.notes=many(5,j=>{
+   const n=group(g);const color=[pink,teal,lilac,gold,blue][j];
+   egg(n,color,-.065,0,0,.129,.086,.055).rotation.z=.4;
+   cyl(n,color,.04,.145,0,.028,.32);egg(n,color,.123,.26,0,.118,.049,.041).rotation.z=-.44;
+   bake(n);return n
+  });break;
+ case 8:q.bed=bed(g,0,0);bake(q.bed);q.bits=sparkle(3,2);break;
+ case 9:
+  q.ball=group(g);egg(q.ball,0xe2586e,0,0,0,.29);
+  for(const s of [-1,1])ring(q.ball,milk,0,s*.125,0,.265,.025);
+  egg(q.ball,glint,-.085,.11,.249,.05);bake(q.ball);break;
+ case 10:case 16:
+  q.disco=many(8,j=>glow(0,0,1.5,1.2,[pink,blue,gold,lilac][j%4]));
+  q.bits=sparkle(8,kind===10?6:2);break;
+ case 11:q.bits=many(12,j=>decal(g,j%5?1:4,0,0,0,j%5?.51:.65));break;
+ case 12:
+  egg(g,blue,0,.122,1.16,1.41,.095,.65);
+  q.waves=many(2,j=>ring(g,glint,0,.22,1.18,.48,.022));
+  q.bits=many(10,j=>egg(g,j%3?blue:glint,0,0,0,.046,.078,.046));break;
+ case 13:
+  q.box=wrapped(.83,1.16,.72);q.star=decal(g,2,.83,1,1.16,.88);
+  q.bits=sparkle(5);break;
+ case 14:
+  q.cloud=group(g,0,.21,0);
+  for(let j=-2;j<=2;j++)egg(q.cloud,j%2?0xdbeaff:milk,j*.42,.09*cos(j*3),0,.45,.29,.62);
+  bake(q.cloud);q.bits=sparkle(7,3);break;
+ case 15:case 17:{
+  const sky=group(g,0,1.41,-1.1);
+  box(sky,0x575087,0,0,0,4.42,3.27,.27,.13);
+  for(let j=0;j<27;j++)egg(sky,glint,1.98*sin(j*2.39),1.35*cos(j*1.5),.16,.021);
+  if(kind===15){
+   const crescent=new T.Shape();
+   crescent.absarc(0,0,.59,.95,PI*2-.95,false);
+   crescent.bezierCurveTo(-.34,-.41,-.34,.41,.59*cos(.95),.59*sin(.95));
+   const moon=mesh(sky,new T.ShapeGeometry(crescent),new T.MeshBasicMaterial({color:0xffe174,side:T.DoubleSide}),1,.85,.27);moon.rotation.z=-.31
+  }
+  bake(sky);q.bits=sparkle(5,2);break
+ }
+ case 18:
+  q.cookie=group(g);cyl(q.cookie,0xec9a44,0,0,0,.268,.107);
+  for(let j=0;j<5;j++)egg(q.cookie,cream,.13*sin(j*1.257),.06,.13*cos(j*1.257),.062,.026,.062);
+  bake(q.cookie);q.h=heartAt(.98,1.42,.91,.18);break;
+ case 19:{
+  q.sun=group(g,1.01,2.42,-.36);
+  const shine=new T.MeshBasicMaterial({color:0xffdf58});
+  egg(q.sun,shine,0,0,0,.438,.438,.21);
+  q.rays=group(q.sun);
+  for(let j=0;j<12;j++){
+   const a=j*PI/6;
+   egg(q.rays,gold,.612*sin(a),.612*cos(a),0,.052,.121,.04).rotation.z=-a
+  }
+  bake(q.rays);
+  for(const s of [-1,1]){
+   line(q.sun,ink,.019,[.159*s-.051,.027,.199],[.159*s,.076,.207],[.159*s+.051,.027,.199]);
+   egg(q.sun,pink,.227*s,-.044,.183,.065,.037,.025)
+  }
+  line(q.sun,ink,.017,[-.079,-.033,.213],[0,-.093,.21],[.079,-.033,.213]);
+  q.patch=glow(0,.12,5.8,4.4,0xffdb76);
+  q.bits=many(20,j=>glow(0,0,.58+.26*cos(j),.39+.19*sin(j),0xffeda7));
+  q.branch=group(g,-1.96,2.94,-.5);
+  line(q.branch,wood,.049,[-.5,.18,0],[.39,-.03,0],[1.42,-.2,0]);
+  for(let j=0;j<10;j++)egg(q.branch,[0x78c575,0xadcf52,0x54b78b][j%3],.17*j,-.034*j-(j%2?.17:-.125),.042,.136,.27,.07).rotation.z=j%2?.49:-.67;
+  bake(q.branch);q.specks=sparkle(8);break
+ }
+ case 20:
+  q.bubbles=many(9,j=>{
+   const b=group(g);
+   egg(b,new T.MeshBasicMaterial({color:[0xff81be,0x75dbfe,0xbb89ff][j%3],transparent:true,opacity:.46,depthWrite:false}),0,0,0,.23);
+   egg(b,glint,-.071,.116,.185,.062,.036,.028).rotation.z=.53;
+   egg(b,glint,.098,-.126,.17,.022);
+   return b
+  });break
+ }
+ return q
+}
+function hobbyScene(c,id,kind,p){
+ if(!hobbyStages.has(kind))hobbyStages.set(kind,hobbyStage(kind));
+ const q=hobbyStages.get(kind),{root,body,head,torso,legs,jaw}=c;
+ hobbyProps.visible=true;hobbyStages.forEach(o=>o.g.visible=o===q);
+ const a=p*PI,b=sin(a),u=(p%3)/3,e=.5-.5*cos(2*PI*u),breath=sin(2.7*p);
+ const paw=(j,h)=>{legs[j].rotation.x=-1.25*h;legs[j].position.y=.64+.145*h};
+ const heart=(x,y,v)=>{q.h.position.set(x,y,.94);q.h.scale.setScalar(.21*v);q.h.rotation.z=.22*sin(p*4)};
+ const trail=(x,y,r,s=1)=>q.bits.forEach((o,j)=>{
+  const t=(p*.84+j/q.bits.length)%1;
+  o.position.set(x+r*t*sin(j*2.4),y+t*.85,.84+.22*cos(j));o.scale.setScalar(s*.42*sin(t*PI))
+ });
+ pose(c,p);
+ switch(kind){
+ case 0:
+  pose(c,p,0,0,e>.25);root.position.x=-.32+.41*e;
+  head.position.x=.13*e;head.rotation.z=-.35*e;head.position.y+=.13*b;
+  q.buddy.rotation.z=-.12*e;heart(.86,1.83+u*.57,sin(PI*u));break;
+ case 1:
+  root.position.x=-.38+1.19*e;body.position.y=-.31*(1-e);
+  head.rotation.z=-.36*e;head.rotation.y=-.39*e;
+  paw(1,.72*(1-e));heart(.96,1.93,e);break;
+ case 2:{
+  const v=clamp((u-.24)*2.03,0,1),h=4*v*(1-v);
+  pose(c,p,0,.98*h,h>.86);paw(1,h);paw(3,h);
+  body.scale.y=1-.14*max(0,sin(2*PI*(u+.03)*2))*(1-h);head.rotation.x=-.38;
+  q.star.position.y=2.68+.39*h;q.star.material.rotation=p;trail(0,1.82,1.6,h);break
+ }
+ case 3:
+  pose(c,p,0,0,true);body.position.y=.21;
+  for(const j of [1,3]){let t=.5+.5*sin(6*p+(j===1?0:PI));paw(j,.55*t);legs[j].position.y=.71+.1*t}
+  q.pillow.scale.y=.95-.08*cos(12*p);head.rotation.z=.16*sin(6*p);head.rotation.x=.21;heart(1.18,1.5+.2*u,e);break;
+ case 4:{
+  const hit=max(0,-b);
+  pose(c,p,0,0,hit>.81);root.position.x=-.42+.64*hit;
+  head.rotation.z=-.24*hit;head.rotation.y=.38;head.position.y+=.15*hit;
+  q.bell.position.x=.86+.39*hit;q.bell.rotation.z=.24*hit;trail(.99,1.68,.72,hit);break
+ }
+ case 5:{
+  const s=sin(a*.74),j=s>0?0:1;
+  if(abs(s)>.62){c.eyes[j].visible=false;c.lids[j].visible=true}
+  paw(j?3:1,abs(s));head.rotation.z=.23*s;
+  heart(-1.15*s,1.47+.44*abs(s),max(0,abs(s)-.56)*3);trail(-1.15*s,1.36,.7,abs(s));break
+ }
+ case 6:
+  q.fly.position.set(1.32*sin(p*2),1.82+.59*cos(3*p),1.36);
+  q.fly.scale.x=.43+.26*sin(18*p);q.fly.material.rotation=.36*sin(a);
+  head.rotation.set(-.4-.26*cos(3*p),.65*sin(p*2),.2*sin(4*p));paw(sin(2*p)>0?3:1,e);break;
+ case 7:
+  pose(c,p,0,.073*abs(b),b>.23);jaw.scale.y=.55+.97*abs(sin(p*6));
+  head.rotation.z=.24*b;head.rotation.x=-.29;body.position.x=.18*b;
+  q.notes.forEach((o,j)=>{const t=(p*.5+j*.2)%1;o.position.set((j%2?-1:1)*(.87+.62*t),1.35+t*1.54,.84);o.scale.setScalar(sin(PI*t));o.rotation.z=.43*sin(a+j)});break;
+ case 8:
+  pose(c,p,0,0,e>.12);body.position.y=.42;legs.forEach(l=>l.visible=false);
+  head.position.y=.96+.15*cos(2*PI*u);head.rotation.z=.27*e;head.rotation.x=.3*e;
+  jaw.scale.y=1.48*max(0,sin(2*PI*u));trail(.7,1.77,1.13,1.45);break;
+ case 9:{
+  const x=1.17*sin(a*.88);
+  pose(c,p,.73);root.position.x=x*.69;root.rotation.y=.41*cos(a*.88);head.rotation.x=.36;
+  q.ball.position.set(x,.38+.29*abs(cos(a*.88)),1.28);q.ball.rotation.z=-x/.29;
+  paw(x>0?3:1,abs(x)*.53);break
+ }
+ case 10:case 16:{
+  const spin=kind===16,s=sin(a*1.5);
+  pose(c,p,.58,.25*max(0,s),s>.75);root.position.x=(spin?.37:.63)*s;
+  root.rotation.y=spin?2*PI*(u-sin(2*PI*u)/(2*PI)):.29*s;
+  body.rotation.z=.18*s;head.rotation.z=.23*s;paw(1,.52+.48*s);paw(3,.52-.48*s);
+  q.bits.forEach((o,j)=>{const v=j*PI/4+p*(spin?2:.95);
+   q.disco[j].position.set(1.36*sin(v),.09,1.12*cos(v));
+   o.position.set(1.51*sin(v),1.62+.71*cos(v*2),.43*cos(v));o.scale.setScalar(.36+.23*cos(j+a))
+  });break
+ }
+ case 11:
+  pose(c,p,.72,.16*max(0,b));root.position.x=.72*sin(2*p);
+  head.rotation.x=-.27;head.rotation.y=.4*cos(2*p);paw(b>0?3:1,abs(b));
+  q.bits.forEach((o,j)=>{let t=(p*.35+j/12)%1;o.position.set(1.55*sin(3*j+p*1.7),3.26-3.1*t,j%3?.16:1.28);o.material.rotation=p*2+j;o.material.opacity=min(1,6*sin(PI*t))});break;
+ case 12:
+  head.rotation.x=.34;head.position.y-=.16;
+  for(const j of [1,3])paw(j,.34+(j===1?.34:-.34)*b);
+  q.waves.forEach((o,j)=>o.scale.setScalar(.41+1.11*((p+j*.5)%1)));
+  q.bits.forEach((o,j)=>{let t=(p+j*.1)%1;o.position.set((j%2?-1:1)*(.31+t*.85),.23+4*t*(1-t)*(.75+.42*cos(j)),1.09+.24*cos(j));o.visible=t<.98});break;
+ case 13:{
+  const reveal=clamp((u-.4)*5,0,1)*clamp((1-u)*6,0,1);
+  root.position.x=-.39;head.rotation.x=.4-.76*reveal;head.rotation.y=.46;
+  paw(3,.54+.44*sin(12*p)*(1-reveal));q.box.rotation.z=.11*sin(14*p)*(1-reveal);
+  q.star.position.y=.82+1.02*reveal;q.star.scale.setScalar(reveal);trail(.84,1.32,.78,reveal);break
+ }
+ case 14:
+  pose(c,p,0,.44+.66*e,e>.86);q.cloud.position.y=.29+.17*e;
+  head.rotation.z=.19*b;paw(1,e);paw(3,e);trail(0,.32,1.82,1.13);break;
+ case 15:case 17:{
+  const moon=kind===15,phase=(p*1.25)%5;
+  root.position.x=moon?-.49:0;head.rotation.x=-.5;head.rotation.y=moon?.56:.46*sin(phase*1.257);
+  paw(3,.39+.36*b);
+  q.bits.forEach((o,j)=>{o.position.set(-1.53+.765*j,2.26+.31*sin(.79*j),-.48);
+   o.scale.setScalar(moon?(j===4?0:.32+.14*sin(j+p*3)):j===Math.floor(phase)?.88:.45);o.material.rotation=.29*sin(p*3+j)
+  });break
+ }
+ case 18:{
+  const bite=clamp((u-.48)*3.1,0,1);
+  head.rotation.x=.15;head.position.y-=.12*bite;jaw.scale.y=.37+.96*abs(sin(11*p));
+  paw(1,.72*(1-bite));paw(3,.72*(1-bite));
+  q.cookie.position.set(.36*(1-bite),.67+.12*bite,1.57-.36*bite);q.cookie.rotation.x=1.05;q.cookie.scale.setScalar(1-bite);
+  heart(1.03,1.61+.4*u,bite);break
+ }
+ case 19:
+  pose(c,p,0,0,true);root.rotation.y=-.24;legs.forEach(l=>l.visible=false);
+  torso.rotation.y=-.77;torso.position.set(.31,-.18,-.16);torso.scale.set(1.29,.8+.024*breath,1.04);
+  head.position.set(-.38,.746+.033*breath,.37);head.rotation.set(-.07-.12*e,.45,-.22+.051*b);
+  c.tail.position.set(.86,.24,-.37);c.links.forEach((l,j)=>l.rotation.set(j?0:PI/2,0,j?.19+.021*sin(p*3-j*.21):-.03));
+  q.branch.rotation.z=.078*sin(1.42*p);q.rays.rotation.z=p*.27;q.sun.position.y=2.42+.066*breath;
+  q.bits.forEach((o,j)=>{o.position.set(1.86*sin(j*2.4)+.21*sin(j+p),.095,.16+1.47*cos(j*3.9)+.079*b);o.material.opacity=.51+.35*cos(2*p+j)});
+  q.specks.forEach((o,j)=>{const t=(p*.23+j/8)%1;o.position.set(1.53*sin(j*4+p*.35),.46+t*1.94,.4*cos(j));o.scale.setScalar(.26*sin(PI*t))});break;
+ case 20:
+  head.rotation.y=.39*b;head.rotation.x=-.29;paw(b>0?3:1,abs(b));
+  q.bubbles.forEach((o,j)=>{const t=(p*.31+j/9)%1;o.position.set((j%2?1:-1)*(1.14+.4*sin(3*p+j)),.21+2.89*t,.59+.42*cos(j));o.scale.setScalar((.91+.35*sin(j))*min(1,t*7,(1-t)*12))});break
+ }
+}
+
 function step(ms){
+ hobbyProps.visible=false;
  let dt=min(.09,(ms-prev)/1000);prev=ms;
  if(!document.hidden)clock+=dt;
  let t=clock;
@@ -2278,7 +2715,7 @@ function step(ms){
  if(elapsed>=12)finish();
  else{$('time').style.width=100*elapsed/12+'%';t=elapsed}
  }
- const home=mode<0&&viewCat<0,hero=viewCat>=0?viewCat:started?S.partner:0,n=started?count():1;
+ const home=mode<0&&viewCat<0,hero=mode===10?hobbyCat:viewCat>=0?viewCat:started?S.partner:0,n=started?count():1;
  const visible=started&&viewCat<0?shown():[hero],size=visible.length,crowded=home&&size>=5,visitors=visible.filter(i=>i!==hero).slice(0,2);
  snackBall.visible=false;
  if(lastMode!==mode){lastMode=mode;drag=null;last=-1}
@@ -2481,6 +2918,10 @@ function step(ms){
     $('status').textContent=cheers===3?'いっしょに ゴール！':nameOf(cheers>3?hero:guest)+'が １ばん！'
    }
   }
+  if(mode===10){
+   hobbyScene(c,hero,hobbyKind,p);zoom=4.7;cy=1.32;cz=.25;tilt=.08;facing=0;
+   if(p>=8.7&&last<1){last=1;$('status').textContent=nameOf(hero)+'、たのしいね！';meow(hero,'full')}
+  }
   if(mode===9){careAnimation(c,p);zoom=visitPhase===1?4.24:4.85;cy=1.16;cz=.14;tilt=visitPhase===2?.195:.014;facing=visitPhase===1?.26:.026}
 
 look(0,cy,cz,zoom,land?5.9:4.72,angle+facing,clamp(pitch+tilt,.064,1.38),.479);
@@ -2512,7 +2953,9 @@ look(0,cy,cz,zoom,land?5.9:4.72,angle+facing,clamp(pitch+tilt,.064,1.38),.479);
    })
   }
  }
- previewInterior(t);
+ playfightFrame(ms,visible);
+
+previewInterior(t);
  renderer.render(scene,cam);showHint(t,visible,home);
  if(home&&started)cats.forEach((k,i)=>{
   const show=i===tagged&&i===hero&&ms<tagUntil&&page<0;
