@@ -355,6 +355,12 @@ main:has(#resetZoom:not([hidden])) #home .gameVersion{visibility:hidden}
 #content .treeNav{position:sticky;top:0;z-index:2;display:flex;justify-content:center;background:#fff9f0;padding:3px 0;gap:4px}
 #content .treeNav button,#content .roomLinks button{margin:0;font-size:13px;padding:9px 8px}
 #content .roomLinks{display:flex;gap:5px;justify-content:center;margin:0 0 6px}
+#content .treeNav button{flex:1;padding:10px 0;white-space:nowrap}
+#content .treeReturn{display:block;margin:4px 0 4px auto;padding:5px 10px;font-size:12px}
+.lovePair .kinCards{align-items:center}
+.lovePair .faceCard{width:39%}
+#content .pairRow{display:flex;justify-content:center;gap:5px}
+#content .pairRow button{margin:8px 0 0;padding:9px 5px;font-size:13px}
 #content .household,.kinFocus{border-radius:20px;padding:9px 5px;margin:8px 0;background:#fff0d6;box-shadow:inset 0 0 0 2px #ffd69d}
 #content .household:nth-child(even),.kinFocus{background:#e0f6ea;box-shadow:inset 0 0 0 2px #abe7cc}
 .kinCards,.toyGrid{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
@@ -393,7 +399,7 @@ main:has(#resetZoom:not([hidden])) #home .gameVersion{visibility:hidden}
 'use strict';
 const $=id=>document.getElementById(id),PI=Math.PI,{sin,cos,max,min,abs}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 let render,started=false;
-const gameVersion='1.4';
+const gameVersion='1.5';
 for(const screen of ['start','home'])block($(screen),'Ver. '+gameVersion,'gameVersion');
 $('start').onclick=()=>{if(started)return;started=true;$('start').hidden=true;begin()};
 const key='neko-osewa-v2',friends=['','ぎんちゃん','ちゃちゃ','くりーむ','くろすけ','みけちゃん','そら','ルナ','まろん','ごま','あお'],needs=[0,6,15,27,42,60,84,100,125,155,190],outfits=['なし','🎀 リボン','🌸 おはな','👑 おうかん','⭐ おほしさま'],prices=[0,0,9,24,48];
@@ -913,7 +919,7 @@ const guide=[
  ['🏆 パーティーと ごほうび','７しゅるいの おせわ、シール３まい、７ひきが Lv.２。どれか ひとつで パーティーと ティアラが もらえるよ！\n「もくひょう」で なんどでも あそべるよ。'],
  ['🏥 げんきかな？','🌀 は びょういん、🐾 は おさんぽの あいず。マークを おしてね。あわてなくて だいじょうぶ！'],
  ['🎒 ぼうけん','① おせわで ぼうけん！ ねこを えらんで、まるたを ジャンプ。おてがみを とどけると、その子の なかよしが アップ！'],
- ['💕 いっしょに おせわ','こねこが うまれたら、① おせわで カップルや かぞくを えらんでね。おやつは １こを みんなで わけるよ。'],
+ ['💕 いっしょに おせわ','② くらし → ずかん → かぞくずかんで カップルや 子どもを みられるよ。こねこが うまれたら、① おせわで カップルや かぞくを えらんでね。おやつは １こを みんなで わけるよ。'],
  ['🎲 おまかせ おさんぽ','４つの みちと ５つの ひみつの みち。たまに おまけも みつかるよ！'],
  ['🌱 かぞく','♥84と なかよし Lv.4の ちがう かぞくの 女の子と 男の子で カップルに。つぎの子は さらに ♥84。おやも 子も ずかんで えらべるよ。Lv.4で おとな、Lv.10で だいしんゆう！'],
  ['🪙 まちと おさんぽ','さいごまで あそぶと コイン３まい。おかいもので おやつを ふやそう。おさんぽで ひみつの子にも あえるよ！ ゆび２ほんで ねこを おおきく できるよ。'],
@@ -1064,7 +1070,7 @@ function roster(){
  button(actions,'あいぼうだけ',()=>{S.solo=true;refresh()});
  button(actions,cats.length>21?'21ひき よぶ':'みんな よぶ',()=>{S.solo=false;S.rest=[];refresh()});
  button(actions,'まだの子',()=>inbox(2,true));
- if(S.parents.length){
+ {
   const links=block(p,'','roomLinks');
   button(links,'🌳 かぞくずかん',()=>familyBook(),'mint').id='rosterTree';
   if(birthRoom)button(links,'まえの おへやに もどす',restoreRoom).id='restoreRoom'
@@ -1416,12 +1422,27 @@ function restoreRoom(){
  S.solo=prior.solo;S.rest=prior.rest;
  setPartner(prior.partner);roster()
 }
-function familyBook(focus=null,kidsOnly=false){
+function findMatch(first=null){
+ const p=pop('💕 おあいてを さがす',first==null?'まずは １ぴき えらんでね':nameOf(first)+' と カップルに なれる子');
+ button(p,first==null?'カップルに もどる':'えらびなおす',()=>first==null?familyBook(null,false,true):findMatch(),'mint');
+ const options=first==null?possible():partners(first);
+ if(!options.length){block(p,'ちがう かぞくの 女の子と 男の子を Lv.4 に そだててね。','paper');return}
+ const ready=S.hearts>=familyGoal()&&S.parents.length<79;
+ if(first!=null)block(p,!ready?(S.parents.length===79?'こねこは まんいんだよ':'こねこを むかえるまで ♥ あと '+(familyGoal()-S.hearts)+'こ'):'おあいてを えらぶと、こねこを むかえる じゅんびに すすむよ。','summary');
+ gallery(p,options,id=>{
+  if(first==null)return findMatch(id);
+  if(ready&&mature()&&partners(first).includes(id))return baby(first,id);
+  const q=pop('💕 '+nameOf(first)+' と '+nameOf(id),S.parents.length===79?'こねこは まんいんだよ':'♥ あと '+max(0,familyGoal()-S.hearts)+'こで こねこを むかえられるよ');
+  button(q,'ほかの子を みる',()=>findMatch(first),'mint')
+ },i=>'Lv.'+level(i))
+}
+function familyBook(focus=null,kidsOnly=false,pairsOnly=false){
  const p=pop('🌳 かぞくずかん','');
  const nav=block(p,'','treeNav');
- button(nav,'かぞくごと',()=>familyBook(),focus==null&&!kidsOnly?'yes':'').id='treeAll';
+ button(nav,'かぞくごと',()=>familyBook(),focus==null&&!kidsOnly&&!pairsOnly?'yes':'').id='treeAll';
  button(nav,'子どもだけ',()=>familyBook(null,true),kidsOnly?'yes':'').id='treeKids';
- button(nav,'ずかんへ',roster,'mint');
+ button(nav,'カップル',()=>familyBook(null,false,true),pairsOnly?'yes':'').id='treePairs';
+ button(p,'ずかんへ',roster,'mint treeReturn');
  const kids=ids().filter(i=>i>=21);
  const entry=(parent,id,select)=>{
   const c=button(parent,'',select,'faceCard');c.dataset.kin=id;
@@ -1432,6 +1453,25 @@ function familyBook(focus=null,kidsOnly=false){
   const grid=block(parent,'','kinCards');
   for(const id of list)entry(grid,id,()=>familyBook(id));
  };
+ if(pairsOnly){
+  const pairs=groups('pair');
+  block(p,pairs.length?'こねこを むかえた カップル　'+pairs.length+'くみ':'こねこを むかえた ２ひきが ここに のるよ。','summary');
+  button(p,'💕 おあいてを さがす',()=>findMatch(),'mint').id='findMatch';
+  for(const g of pairs){
+   const card=block(p,'','household lovePair');
+   const [a,b]=g.parents,grid=block(card,'','kinCards');
+   entry(grid,a,()=>familyBook(a));block(grid,'💕','kinTitle');entry(grid,b,()=>familyBook(b));
+   const children=kids.filter(c=>S.parents[c-21].includes(a)&&S.parents[c-21].includes(b));
+   const row=block(card,'','pairRow');
+   button(row,'子ども '+children.length+'ひき',()=>{
+    const q=pop('💕 '+nameOf(a)+' と '+nameOf(b),'ふたりの 子ども　'+children.length+'ひき');
+    button(q,'カップルに もどる',()=>familyBook(null,false,true),'mint');
+    branch(q,children)
+   },'mint');
+   button(row,'いっしょに おせわ',()=>groupMenu(g),'yes')
+  }
+  return
+ }
  if(!kids.length){
   block(p,'こねこを むかえたら、ここで かぞくを みられるよ。','summary');
   button(p,'🌱 かぞくへ',family,'yes');return
@@ -2891,6 +2931,66 @@ const snackBall=ball(scene,0,0);
 
 const walkers=new Map();
 let lastRoam=0;
+let homeNight=false,awakeSince=0,awakeCat=-1;
+const napping=new Set();
+function homeRhythm(list,home){
+ napping.clear();
+ if(!home||!started||playfight){awakeCat=-1;return}
+ if(awakeCat!==S.partner){awakeSince=clock;awakeCat=S.partner}
+ const hour=new Date().getHours();
+ homeNight=hour>=21||hour<6;
+ if(homeNight)for(let j=list.length-1;j>0;j-=3){
+  const id=list[j];
+  if(!S.sick.includes(id)&&id!==hintCat()&&id!==S.partner)napping.add(id)
+ }
+}
+function curlUp(k,t){
+ pose(k,t,0,0,true);
+ const breath=sin(t*2.18);
+ k.legs.forEach(l=>l.visible=false);
+ k.torso.position.set(.19,-.209,-.09);k.torso.rotation.y=-.69;
+ k.torso.scale.set(1.11,.78+.033*breath,.95);
+ k.head.position.set(-.23,.69+.027*breath,.41);
+ k.head.rotation.set(.097,.42,-.236);
+ k.tail.position.set(.754,.21,-.35);
+ k.links[0].rotation.x=PI/2
+}
+// Feet plant on each pause. A springy leap alternates with a long front-leg stretch.
+function frolic(k,u,energy=1){
+ const phase=u%8.6;
+ const stretch=sin(PI*clamp((phase-6.55)/1.78,0,1))**2*energy;
+ const arc=max(0,1-((phase-2.32)/.40)**2)*energy;
+ const load=max(0,1-abs(phase-1.89)/.21)+max(0,1-abs(phase-2.75)/.18);
+ k.body.position.y+=.449*arc-.088*energy*load;
+ k.shade.material.opacity-=.18*arc;
+ k.torso.rotation.x=.31*stretch;
+ k.torso.position.y=.024*stretch;
+ k.head.position.y-=.29*stretch;
+ k.head.position.z+=.244*stretch;
+ k.head.rotation.x+=.174*stretch-.112*arc;
+ k.head.rotation.z+=energy*.176*sin(3.1*u);
+ k.head.rotation.y+=.29*sin(2.04*u)*energy;
+ const tap=max(0,sin(PI*(phase-4.87)/.53))**3*(phase>4.87&&phase<5.4?energy:0);
+ for(let j=0;j<4;j++){
+  const leg=k.legs[j];
+  if(j%2){
+   leg.rotation.x-=.92*stretch+.89*arc+(j===1?1.21*tap:0);
+   leg.position.y-=.166*stretch
+  }else leg.rotation.x+=.64*arc
+ }
+}
+function skipAbout(k,t,amount,energy=1){
+ const u=t*(homeNight?.73:1),p=u%8.6;
+ const ramp=(a,d)=>.5-.5*cos(PI*clamp((p-a)/d,0,1));
+ const outward=ramp(.1,1.77),back=ramp(2.97,1.87),settle=ramp(5.46,1.04);
+ const step=sin(PI*outward)+sin(PI*back)+.68*sin(PI*settle);
+ pose(k,u*1.28,step*energy);
+ const reach=amount*(homeNight?.74:1);
+ k.root.position.x+=reach*(.73*outward-1.46*back+.73*settle);
+ k.root.position.z+=reach*(.26*sin(PI*outward)-.24*sin(PI*back));
+ k.root.rotation.y+=.16*sin(2*u)+.86*sin(PI*outward)-1.15*sin(PI*back)+.71*sin(PI*settle);
+ frolic(k,u,energy*(homeNight?.64:1))
+}
 function roam(list,t){
  const dt=clamp(t-lastRoam,0,.09);lastRoam=t;
  const groupSize=list.length,loop=min(3,Math.ceil((groupSize-1)/6)+1);
@@ -2900,6 +3000,10 @@ function roam(list,t){
    walkers.set(id,{x:(1.1+1.4*abs(cos(id*1.75)))*sin(phase),z:2.7*cos(phase)-.7,yaw:0,next:0})
   }
   const a=walkers.get(id);
+  if(napping.has(id)){
+   const seat=Math.floor((groupSize-n-1)/3);
+   a.fixed=true;a.x=(seat%5-2)*1.08;a.z=-3.38+1.18*Math.floor(seat/5);return a
+  }
   a.fixed=n<=loop;
   if(n===0){a.x=.27*sin(t*.8);a.z=1.48+.16*sin(t)}
   else if(n<=loop){
@@ -2919,7 +3023,7 @@ function roam(list,t){
   return a
  });
  for(let pass=0;pass<4;pass++)for(let i=loop+1;i<bodies.length;i++){
-  const a=bodies[i];
+  const a=bodies[i];if(a.fixed)continue;
   bodies.forEach((b,j)=>{
    if(i===j)return;
    const dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||.001;
@@ -2940,7 +3044,7 @@ function crowd(k,i,j,t,total,main){
  }else if(!main){
   const m=walkers.get(i);
   x=m.x;z=m.z;yaw=angle+m.yaw;walk=m.speed;
-  hop=i%3===1?.34*max(0,sin(3*u))**5:0;sleep=!walk&&i%2===0
+  hop=i%3===1?.18*max(0,sin(3*u))**5:0;sleep=false
  }else{x=.27*sin(t*.8);z+=.16*sin(t);yaw=.27*sin(t)}
  k.root.position.x=x*cos(angle)+z*sin(angle);k.root.position.z=z*cos(angle)-x*sin(angle);
  k.root.scale.setScalar(main?1:many?.49:.64);k.root.rotation.y=yaw+(!main&&j<loop?angle:0);
@@ -3205,23 +3309,74 @@ function familyAtHome(list,dt,home,land,center){
  for(const item of furniture)if(item.visible&&item.position.z>1)item.position.x=-2.26;
  if(solo){
   const k=cats[S.partner];place(k,-1.72+.048*sin(t),crowded?1.35:.27,.14*sin(t),smallCat(S.partner)?.6:.82);
-  if(!S.sick.includes(S.partner))pose(k,t)
+  if(!S.sick.includes(S.partner))skipAbout(k,t,.19)
  }
- back.forEach(([id,side],j)=>{
-  const k=cats[id],row=Math.floor(j/6),cols=min(back.length-row*6,6);
-  const x=(j%6-(cols-1)/2)*1.05,z=(crowded?-.86:-2.08)-row*1.23;
-  const u=side?t+Math.floor(j/2):t+id;
-  const size=(smallCat(id)?.36:.5);
-  const drift=.045+(6-cols)*.23,wander=side?.18:.54;
-  place(k,x+side*.043+drift*sin(.73*t+row),z+(.065+(back.length<7?.14:0))*cos(1.4*u),side*.19+wander*sin(u),size);
-  if(side){pose(k,u,0,0,sin(u)>.5);k.head.rotation.z=-side*.13}
+ // Keep the kitten's path free. Friends pick their own destinations behind the family.
+ const left=crowded?-2.67:-1.93,right=-left,front=crowded?-.82:-1.63,rear=crowded?-3.88:-2.8;
+ const seats=nestPlan.seats??=back.map(([id,side],j)=>{
+  const cols=min(6,back.length-6*Math.floor(j/6)),row=Math.floor(j/6);
+  const x=(j%6-(cols-1)/2)*.99,z=front-.29-row*1.22;
+  return {id,side,x,z,ox:x,oz:z,tx:x,tz:z,next:0,yaw:0,pace:0}
  });
+ const delta=!document.hidden&&!$('pop').open&&page<0&&!$('home').hidden?dt:0;
+ for(const a of seats){
+  const {id,side}=a;
+  a.still=napping.has(id)||S.sick.includes(id);
+  if(a.still){a.pace=0;continue}
+  if(side){
+   const s=t*.72+Math.floor(seats.indexOf(a)/2);
+   a.tx=clamp(a.ox+.29*sin(s),left,right);
+   a.tz=clamp(a.oz+.34*cos(s),rear,front)
+  }else if(t>=a.next){
+   const dir=a.x>0?-1:1;
+   a.tx=dir*(.55+Math.random()*(right-.55));
+   a.tz=rear+Math.random()*(front-rear);
+   a.next=t+3.2+Math.random()*3.7
+  }
+  const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
+  const speed=(homeNight?.63:1)*(.66+.085*(id%6));
+  a.pace+=((d>.12?speed:0)-a.pace)*min(1,delta*6);
+  const r=min(1,delta*a.pace/max(.001,d));
+  a.x+=dx*r;a.z+=dz*r;
+  const face=side?side*.25+.15*sin(t):a.pace>.13?Math.atan2(dx,dz):.32*sin(t+id);
+  a.yaw+=Math.atan2(sin(face-a.yaw),cos(face-a.yaw))*min(1,delta*5)
+ }
+ for(let pass=0;pass<3;pass++)for(let l=0;l<seats.length;l++){
+  const a=seats[l];
+  for(let m=l+1;m<seats.length;m++){
+   const b=seats[m];
+   if(a.still&&b.still)continue;
+   const dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||.001;
+   const gap=(a.still||b.still?.99:.89)-d;
+   if(gap<=0)continue;
+   const w=gap/(d*(a.still||b.still?1:2));
+   if(!a.still){a.x+=dx*w;a.z+=dz*w}
+   if(!b.still){b.x-=dx*w;b.z-=dz*w}
+  }
+  a.x=clamp(a.x,left,right);a.z=clamp(a.z,rear,front)
+ }
+ for(const a of seats){
+  const {id,side,x,z,yaw,pace}=a,k=cats[id],u=t*(homeNight?.75:1)+id*1.31;
+  place(k,x,z,yaw,smallCat(id)?.35:.47);
+  if(napping.has(id))curlUp(k,t+id);
+  else if(!a.still){
+   pose(k,u*1.26,min(1,pace),0,side&&sin(u)>.65);
+   frolic(k,u,side?.52:homeNight?.63:.91);
+   if(side)k.head.rotation.z-=side*.13
+  }
+ }
  const parent=cats[carrier],other=cats[mate],baby=cats[kid];
+ // The carrying parent and kitten remain awake together during the trip.
+ napping.delete(carrier);napping.delete(kid);
+ if(homeNight&&mate!==undefined&&mate!==S.partner&&mate!==hintCat())napping.add(mate);
+ if(homeNight&&!baby&&mate===S.partner&&carrier!==hintCat())napping.add(carrier);
  const away=baby?at(4.25,1.62)-at(10.84,.9):0;
  const nuzzle=other?(1-away)*(.5-.5*cos(2*PI*t/5.4)):0;
  for(const [k,side] of [[other,-1],[parent,1]])if(k){
   const a=side<0?-.36*away:0;
   here(k,side*(.98-.06*nuzzle)+a,-.17*away,-side*(.11+.07*nuzzle));
+  const id=side<0?mate:carrier;
+  if(napping.has(id)){here(k,side*1.10,-.12,-side*.095);curlUp(k,t+id);continue}
   pose(k,t+.13*side,0,0,nuzzle>.68);
   k.head.rotation.z=side*(.09+.105*nuzzle)+.045*sin(4*t);
   k.head.position.y+=side*.056*nuzzle*sin(4.6*t);
@@ -3263,6 +3418,7 @@ function familyAtHome(list,dt,home,land,center){
  here(baby,bx,bz,bearing,size);
  pose(baby,t*1.48,dash,.12*dash*abs(sin(8*t)),up>.21);
  baby.head.position.z+=.17*grip;baby.head.rotation.x+=.13*grip;
+ if(p>12&&p<27)frolic(baby,p-12,.68*sin(PI*(p-12)/15));
  if(held){
   // Lift the body, not the floor shadow. Every edited transform resets in pose().
   baby.body.position.y=(.39*up+sway)/size;
@@ -4267,6 +4423,7 @@ function step(ms){
  wear.visible=false;
  let land=W>H&&H<=600,top=76,bottom=110;
  let center=land?.51:clamp((H+top-bottom)/2/H,.34,.46);
+ homeRhythm(visible,home);
  let rank=0; if(crowded)roam(visible,clock);
  cats.forEach((k,i)=>{
   k.root.visible=sharing?needed.includes(i):i===hero||(started&&home&&visible.includes(i))||((mode===6||mode===8)&&i===guest)||(mode===7&&visitors.includes(i));
@@ -4276,7 +4433,28 @@ function step(ms){
   k.head.scale.setScalar(1);k.root.position.set(0,.054,0);k.root.scale.setScalar(1);k.root.rotation.y=0;
   if(home&&started){
    let main=i===hero,j=main?0:rank++,a=clock*.37+j*2*PI/max(1,size-1);
-   if(crowded){crowd(k,i,j,t,size,main);return}
+   if(main&&!S.sick.includes(i)){
+    if(crowded){k.root.position.z=1.48;k.root.rotation.y=angle}
+    const hello=feeling(i),u=hello?clamp(hello.t/.39,0,1)*clamp((hello.d+1.52-hello.t)/.8,0,1):0;
+    const greet=u*u*(3-2*u);
+    skipAbout(k,max(0,t-awakeSince-1.55),(crowded?.62:size===1?1:.67)*(1-greet),1-greet);
+    if(greet){
+     k.root.rotation.y+=(crowded?angle-k.root.rotation.y:-k.root.rotation.y)*greet;
+     k.root.position.z+=((size>1?1.66:.95)-k.root.position.z)*greet
+    }
+    if(crowded){
+     const {x,z}=k.root.position;
+     k.root.position.x=x*cos(angle)+z*sin(angle);k.root.position.z=z*cos(angle)-x*sin(angle)
+    }
+    return
+   }
+   if(napping.has(i)){
+    const seat=Math.floor((size-j-2)/3);
+    const x=crowded?(seat%5-2)*1.08:(j%2?1.47:-1.47),z=crowded?-3.38+1.18*Math.floor(seat/5):-1.16;
+    k.root.position.set(x*cos(angle)+z*sin(angle),.054,z*cos(angle)-x*sin(angle));
+    k.root.rotation.y=angle;k.root.scale.setScalar(crowded?.47:.55);curlUp(k,t+i);return
+   }
+   if(crowded){crowd(k,i,j,t,size,main);if(!S.sick.includes(i))frolic(k,t+i*1.97,.77);return}
    let phase=(clock+i*2.73)%15,walk=phase>4&&phase<12?sin(PI*(phase-4)/8):0;
    let leap=phase>12&&phase<12.9?.49*sin((phase-12)*PI/.9):0;
    if(main){
@@ -4296,7 +4474,7 @@ function step(ms){
     k.root.scale.setScalar(.51);k.root.position.x=1.95*sin(a);k.root.position.z=1.48*cos(a)-.43;k.root.rotation.y=a+PI/2;
     walk=1;
    }
-   pose(k,t+i*1.43,walk,leap)
+   pose(k,t+i*1.43,walk,leap);if(!main&&!S.sick.includes(i))frolic(k,t+i*1.97)
   }else pose(k,t)
  });
  if(home||viewCat>=0)for(const id of needed)if(smallCat(id)){
