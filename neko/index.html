@@ -399,7 +399,7 @@ main:has(#resetZoom:not([hidden])) #home .gameVersion{visibility:hidden}
 'use strict';
 const $=id=>document.getElementById(id),PI=Math.PI,{sin,cos,max,min,abs}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 let render,started=false;
-const gameVersion='1.5';
+const gameVersion='1.6';
 for(const screen of ['start','home'])block($(screen),'Ver. '+gameVersion,'gameVersion');
 $('start').onclick=()=>{if(started)return;started=true;$('start').hidden=true;begin()};
 const key='neko-osewa-v2',friends=['','ぎんちゃん','ちゃちゃ','くりーむ','くろすけ','みけちゃん','そら','ルナ','まろん','ごま','あお'],needs=[0,6,15,27,42,60,84,100,125,155,190],outfits=['なし','🎀 リボン','🌸 おはな','👑 おうかん','⭐ おほしさま'],prices=[0,0,9,24,48];
@@ -2933,15 +2933,85 @@ const walkers=new Map();
 let lastRoam=0;
 let homeNight=false,awakeSince=0,awakeCat=-1;
 const napping=new Set();
+let rhythmHour=0,daySpeed=1,sprintTime=0,lastBeat=0,snooze=0,napCat=-1,soloTime=0;
+const daySleep=new Set();
+const napAnchors=new Map();
 function homeRhythm(list,home){
+ if(!home||playfight||awakeCat!==S.partner)napAnchors.clear();
+ daySleep.clear();
+ const delta=clamp(clock-lastBeat,0,.09);lastBeat=clock;
+ if(!home||!started||playfight||awakeCat!==S.partner){snooze=0;napCat=-1;soloTime=0}
  napping.clear();
  if(!home||!started||playfight){awakeCat=-1;return}
  if(awakeCat!==S.partner){awakeSince=clock;awakeCat=S.partner}
- const hour=new Date().getHours();
+ const hour=rhythmHour=new Date().getHours();
+ daySpeed=hour>=16&&hour<21?1.36:1;
+ sprintTime+=delta*(daySpeed-1);
+ const age=clock-awakeSince,solo=list.length===1;
+ const soloSlot=age%29,slot=solo?soloSlot-5:(age-3)%8;
+ let candidate=-1;
+ if(hour>=13&&hour<15&&age>=3&&slot>=0&&slot<(solo?6:7)&&!document.hidden&&!$('pop').open&&page<0){
+  if(solo)candidate=S.partner;
+  else{
+   const eligible=list.filter(id=>id!==S.partner&&!S.sick.includes(id)&&id!==hintCat()&&
+     !(nestKey&&nestPlan&&(id===nestPlan.kid||id===nestPlan.carrier)));
+   if(eligible.length)candidate=eligible[Math.floor((age-3)/8)%eligible.length]
+  }
+ }
+ if(candidate===hintCat()||S.sick.includes(candidate)||candidate>=0&&feeling(candidate))candidate=-1;
+ if(!list.includes(napCat)||hour>=21||hour<6||napCat>=0&&(S.sick.includes(napCat)||napCat===hintCat()||feeling(napCat))){
+  snooze=0;napCat=-1
+ }
+ if(snooze===0)napCat=candidate;
+ if(napCat>=0){
+  snooze=clamp(snooze+(candidate===napCat?delta:-delta)/.94,0,1);
+  if(snooze>0)daySleep.add(napCat)
+ }
+ if(age>(hour>=6&&hour<10?5.2:1.55))soloTime+=delta*daySpeed*(solo?1-snooze:1);
+
  homeNight=hour>=21||hour<6;
  if(homeNight)for(let j=list.length-1;j>0;j-=3){
   const id=list[j];
   if(!S.sick.includes(id)&&id!==hintCat()&&id!==S.partner)napping.add(id)
+ }
+}
+function dayGestures(list,home,dt){
+ if(!started||!home||playfight||!editRoom.hidden)return;
+ const morning=rhythmHour>=6&&rhythmHour<10;
+ if(!morning&&!daySleep.size)return;
+ for(const id of list){
+  if(S.sick.includes(id)||napping.has(id)||id===hintCat()||feeling(id)||typeof groomingCat!=='undefined'&&groomingCat===id)continue;
+  if(nestKey&&nestPlan&&(id===nestPlan.kid||id===nestPlan.carrier))continue;
+  const k=cats[id];
+  if(morning){
+   const phase=(clock-awakeSince)%32-2.8-(id===S.partner?0:(id%7)*.42);
+   if(phase<=0||phase>=2.4)continue;
+   const w=sin(PI*phase/2.4)**2;
+   k.head.position.y-=.385*w;k.head.position.z+=.24*w;
+   k.head.rotation.x+=.24*w;k.torso.rotation.x+=.28*w;
+   k.torso.position.y+=.047*w;k.jaw.scale.y+=1.26*w;
+   for(const i of [1,3]){k.legs[i].rotation.x-=.99*w;k.legs[i].position.y-=.16*w}
+   if(w>.56)for(let i=0;i<2;i++){k.eyes[i].visible=false;k.lids[i].visible=true}
+  }
+  if(!daySleep.has(id)){napAnchors.delete(id);continue}
+  if(!napAnchors.has(id)||snooze<.12)napAnchors.set(id,{p:k.root.position.clone(),yaw:k.root.rotation.y});
+  const seat=napAnchors.get(id);
+  const freeze=clamp(snooze*1.18,0,1);
+  k.root.position.lerp(seat.p,freeze);
+  const diff=seat.yaw-k.root.rotation.y;
+  k.root.rotation.y+=Math.atan2(sin(diff),cos(diff))*freeze;
+  const blend=snooze*snooze*(3-2*snooze),breath=sin(clock*2.15+id);
+  const move=(v,x,y,z)=>v.set(v.x+(x-v.x)*blend,v.y+(y-v.y)*blend,v.z+(z-v.z)*blend);
+  move(k.body.position,0,0,0);move(k.body.rotation,0,0,0);
+  move(k.head.position,-.23,.69+.028*breath,.41);
+  move(k.head.rotation,.097,.42,-.236);
+  move(k.torso.rotation,0,-.69,0);move(k.torso.position,.19,-.209,-.09);
+  move(k.torso.scale,1.11,.78+.033*breath,.95);
+  move(k.tail.position,.754,.21,-.35);
+  if(blend>.61)k.links[0].rotation.x=PI/2;
+  for(const l of k.legs){l.position.y+=.225*blend;l.rotation.x*=1-blend;l.visible=blend<.69}
+  if(blend>.45)for(let j=0;j<2;j++){k.eyes[j].visible=false;k.lids[j].visible=true}
+  if(blend>=.69)napping.add(id)
  }
 }
 function curlUp(k,t){
@@ -3004,10 +3074,11 @@ function roam(list,t){
    const seat=Math.floor((groupSize-n-1)/3);
    a.fixed=true;a.x=(seat%5-2)*1.08;a.z=-3.38+1.18*Math.floor(seat/5);return a
   }
+  if(n>loop&&daySleep.has(id)){a.fixed=true;a.speed=0;return a}
   a.fixed=n<=loop;
   if(n===0){a.x=.27*sin(t*.8);a.z=1.48+.16*sin(t)}
   else if(n<=loop){
-   const phase=t*.55+(n-1)*2*PI/loop;
+   const phase=(t+sprintTime)*.55+(n-1)*2*PI/loop;
    a.x=1.65*sin(phase);a.z=1.05*cos(phase)-.5
   }else{
    if(a.next<t){
@@ -3015,7 +3086,7 @@ function roam(list,t){
     a.next=t+3+Math.random()*5;a.rest=t+Math.random()*1.75
    }
    const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
-   a.speed=d>.15&&t>a.rest?.48+.12*(id%5):0;
+   a.speed=d>.15&&t>a.rest?daySpeed*(.48+.12*(id%5)):0;
    if(a.speed){a.x+=dt*a.speed*dx/d;a.z+=dt*a.speed*dz/d}
    const target=a.speed?Math.atan2(dx,dz):.35*sin(t+id);
    a.yaw+=Math.atan2(sin(target-a.yaw),cos(target-a.yaw))*min(1,dt*6)
@@ -3038,7 +3109,7 @@ function crowd(k,i,j,t,total,main){
  const many=total>12,loop=min(3,Math.ceil((total-1)/6)+1),u=t+i*1.79;
  let x=0,z=1.45,yaw=0,walk=0,hop=0,sleep=false;
  if(!main&&j<loop){
-  const a=t*.55+j*2*PI/loop;
+  const a=(t+sprintTime)*.55+j*2*PI/loop;
   x=1.65*sin(a);z=1.05*cos(a)-.5;yaw=Math.atan2(1.65*cos(a),-1.05*sin(a));walk=.85;
   if(j===0){snackBall.visible=true;snackBall.scale.setScalar(.62);const bx=1.65*sin(a+.49),bz=1.05*cos(a+.49)-.5;snackBall.position.set(bx*cos(angle)+bz*sin(angle),.21,bz*cos(angle)-bx*sin(angle));snackBall.rotation.z=-3*t}
  }else if(!main){
@@ -3312,7 +3383,7 @@ function familyAtHome(list,dt,home,land,center){
   if(!S.sick.includes(S.partner))skipAbout(k,t,.19)
  }
  // Keep the kitten's path free. Friends pick their own destinations behind the family.
- const left=crowded?-2.67:-1.93,right=-left,front=crowded?-.82:-1.63,rear=crowded?-3.88:-2.8;
+ const left=crowded?-2.74:-1.93,right=-left,front=crowded?-.82:-1.63,rear=crowded?-4.03:-2.8;
  const seats=nestPlan.seats??=back.map(([id,side],j)=>{
   const cols=min(6,back.length-6*Math.floor(j/6)),row=Math.floor(j/6);
   const x=(j%6-(cols-1)/2)*.99,z=front-.29-row*1.22;
@@ -3321,20 +3392,26 @@ function familyAtHome(list,dt,home,land,center){
  const delta=!document.hidden&&!$('pop').open&&page<0&&!$('home').hidden?dt:0;
  for(const a of seats){
   const {id,side}=a;
-  a.still=napping.has(id)||S.sick.includes(id);
+  a.still=napping.has(id)||daySleep.has(id)||S.sick.includes(id);
   if(a.still){a.pace=0;continue}
   if(side){
    const s=t*.72+Math.floor(seats.indexOf(a)/2);
    a.tx=clamp(a.ox+.29*sin(s),left,right);
    a.tz=clamp(a.oz+.34*cos(s),rear,front)
   }else if(t>=a.next){
-   const dir=a.x>0?-1:1;
-   a.tx=dir*(.55+Math.random()*(right-.55));
-   a.tz=rear+Math.random()*(front-rear);
+   // Start in different directions. Prefer a spot that no other cat is heading to.
+   let best=-Infinity;
+   for(let trial=0;trial<7;trial++){
+    const x=left+Math.random()*(right-left),z=rear+Math.random()*(front-rear);
+    let space=1.6;
+    for(const b of seats)if(a!==b)space=min(space,Math.hypot((b.still?b.x:b.tx)-x,(b.still?b.z:b.tz)-z));
+    const score=space+.48*min(2.65,Math.hypot(x-a.x,z-a.z));
+    if(score>best){best=score;a.tx=x;a.tz=z}
+   }
    a.next=t+3.2+Math.random()*3.7
   }
   const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
-  const speed=(homeNight?.63:1)*(.66+.085*(id%6));
+  const speed=(homeNight?.63:daySpeed)*(.66+.085*(id%6));
   a.pace+=((d>.12?speed:0)-a.pace)*min(1,delta*6);
   const r=min(1,delta*a.pace/max(.001,d));
   a.x+=dx*r;a.z+=dz*r;
@@ -3347,7 +3424,7 @@ function familyAtHome(list,dt,home,land,center){
    const b=seats[m];
    if(a.still&&b.still)continue;
    const dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||.001;
-   const gap=(a.still||b.still?.99:.89)-d;
+   const gap=(a.still||b.still?1.02:.964)-d;
    if(gap<=0)continue;
    const w=gap/(d*(a.still||b.still?1:2));
    if(!a.still){a.x+=dx*w;a.z+=dz*w}
@@ -4382,7 +4459,72 @@ function wandPlay(t,groupInfo,land,hero){
  const margin=max(0,n-3)*.62;
  look(0,1.666*s,.45*s,(1.95*n+2.53+margin)*s,(land?6.19+margin:5.15)*s,angle-.105,clamp(pitch+.048,.08,1.26),.478)
 }
+
+let groomingCat=-1,groomLock=null,groomArm=null;
+function resetGroom(){
+ if(groomingCat<0)return;
+ const leg=cats[groomingCat].legs[3];
+ leg.position.set(.29,.64,.37);leg.rotation.set(0,0,0);leg.scale.setScalar(1);
+ groomArm.visible=false;groomingCat=-1
+}
+function groomAtHome(list,home){
+ const id=S.partner,k=cats[id];
+ const t=soloTime*(homeNight?.73:1);
+ const p=t%17.2-5.6;
+ if(!home||!started||!k?.root.visible||p<=0||p>=2.9||!editRoom.hidden||playfight||
+    document.hidden||page>=0||$('pop').open||$('home').hidden||S.sick.includes(id)||
+    napping.has(id)||daySleep.has(id)||feeling(id)||
+    (nestKey&&nestPlan&&!nestPlan.solo)){
+  groomLock=null;return
+ }
+ if(!groomLock||groomLock.id!==id)groomLock={id,start:p,pos:k.root.position.clone(),yaw:k.root.rotation.y};
+ if(groomLock.start>.32)return;
+ groomingCat=id;
+ const ramp=(a,b)=>{const f=clamp((p-a)/(b-a),0,1);return f*f*(3-2*f)};
+ const amt=ramp(groomLock.start,groomLock.start+.36)*(1-ramp(2.43,2.9));
+ const cycle=(p-.36)%1.036;
+ const rise=ramp(.91,1.32)-ramp(1.34,1.68)+ramp(1.91,2.29)-ramp(2.32,2.67);
+ const wipe=rise*amt;
+ const lick=cycle>=0&&cycle<.54?sin(PI*cycle/.54)**2*amt:0;
+ const {body,head,root,legs,tongue}=k;
+ root.position.lerp(groomLock.pos,amt);root.rotation.y+=amt*(groomLock.yaw-root.rotation.y);
+ body.position.y*=1-amt;body.rotation.z=-.069*amt;
+ k.torso.rotation.x*=1-amt;
+ for(const leg of legs){leg.position.y+=(.64-leg.position.y)*amt;leg.rotation.x*=1-amt}
+ head.position.lerp(V(0,1.096-.056*lick+.022*wipe,.43),amt);
+ head.rotation.x+=(.19+.17*lick-.12*wipe-head.rotation.x)*amt;
+ head.rotation.y+=(.165-.24*wipe-head.rotation.y)*amt;
+ head.rotation.z+=(-.105-.19*wipe-head.rotation.z)*amt;
+ if(amt>.6)for(let i=0;i<2;i++){
+  k.eyes[i].visible=false;k.lids[i].visible=true
+ }
+ tongue.visible=lick>.06;tongue.position.set(.048,-.26-.029*lick,.79);
+ tongue.scale.y=.089*lick;
+ k.jaw.scale.y+=.42*lick;
+ head.updateMatrix();
+ // An arc outside the cheek, measured in head space so the paw follows each nod.
+ const a=wipe*1.05;
+ const target=V(.133*cos(a)+.89*sin(a),-.401+.793*wipe,.905*cos(a)-.053*sin(a)).applyMatrix4(head.matrix);
+ const leg=legs[3],shoulder=leg.position.clone();
+ const pawLocal=V(0,-.474,.045);
+ const from=pawLocal.clone().applyQuaternion(leg.quaternion).add(shoulder);
+ const paw=from.lerp(target,amt);
+ const elbow=shoulder.clone().lerp(V(.49+.42*wipe,.48+.38*wipe,.86-.054*wipe),amt);
+ elbow.x+=.18*sin(PI*amt);
+ const forearm=paw.clone().sub(elbow);
+ leg.position.copy(elbow);leg.scale.setScalar(forearm.length()/pawLocal.length());
+ leg.quaternion.setFromUnitVectors(pawLocal.normalize(),forearm.normalize());
+ if(!groomArm)groomArm=puff(body,coats[id][0],0,0,0,.18);
+ if(groomArm.parent!==body){body.add(groomArm);groomArm.material=material(coats[id][0])}
+ groomArm.visible=true;
+ const upper=elbow.clone().sub(shoulder);
+ groomArm.position.copy(shoulder).lerp(elbow,.5);
+ groomArm.scale.set(.17,upper.length()*.5+.127,.17);
+ groomArm.quaternion.setFromUnitVectors(V(0,1,0),upper.normalize())
+}
+
 function step(ms){
+ resetGroom();
  if($('pop').open&&$('adventure')){prev=ms;return}
  hobbyProps.visible=false;
  let dt=min(.09,(ms-prev)/1000);prev=ms;
@@ -4432,12 +4574,12 @@ function step(ms){
   if(!k.root.visible)return;
   k.head.scale.setScalar(1);k.root.position.set(0,.054,0);k.root.scale.setScalar(1);k.root.rotation.y=0;
   if(home&&started){
-   let main=i===hero,j=main?0:rank++,a=clock*.37+j*2*PI/max(1,size-1);
+   let main=i===hero,j=main?0:rank++,a=(clock+sprintTime)*.37+j*2*PI/max(1,size-1);
    if(main&&!S.sick.includes(i)){
     if(crowded){k.root.position.z=1.48;k.root.rotation.y=angle}
     const hello=feeling(i),u=hello?clamp(hello.t/.39,0,1)*clamp((hello.d+1.52-hello.t)/.8,0,1):0;
     const greet=u*u*(3-2*u);
-    skipAbout(k,max(0,t-awakeSince-1.55),(crowded?.62:size===1?1:.67)*(1-greet),1-greet);
+    skipAbout(k,soloTime,(crowded?.62:size===1?1:.67)*(1-greet),1-greet);
     if(greet){
      k.root.rotation.y+=(crowded?angle-k.root.rotation.y:-k.root.rotation.y)*greet;
      k.root.position.z+=((size>1?1.66:.95)-k.root.position.z)*greet
@@ -4665,6 +4807,8 @@ look(0,cy,cz,zoom,land?5.9:4.72,angle+facing,clamp(pitch+tilt,.064,1.38),.479);
  }
  playfightFrame(ms,visible);
  familyAtHome(visible,dt,home,land,center);
+ groomAtHome(visible,home);
+ dayGestures(visible,home,dt);
 
 if(home&&editRoom.hidden&&!playfight){
  const near=cam.position;
