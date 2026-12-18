@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-05XhrYteI+0qYbWddjrnSY0+lTq5Fox2EioU74ugWk0=' https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js https://unpkg.com/three@0.160.1/build/three.min.js; style-src 'sha256-7qY1ojJO1OgDG2/3IrhEXPAviOZ4zQ9zAJrMefU44/Q=' 'sha256-e7HVfe1VzMsXAi5Zx7UcAYMHyF6oITZ4jxr4m08qJNY=' 'sha256-OBp2Ns/3CqO6VJrBm/Alc1kwpN+Bpsjf1THRyxZJJgg='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; child-src 'self'; frame-src 'none'; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-qxe9YAyKSith8nX3zn+cXnW7E3//Kr6iHya29DpfWDg=' https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js https://unpkg.com/three@0.160.1/build/three.min.js; style-src 'sha256-7qY1ojJO1OgDG2/3IrhEXPAviOZ4zQ9zAJrMefU44/Q=' 'sha256-e7HVfe1VzMsXAi5Zx7UcAYMHyF6oITZ4jxr4m08qJNY=' 'sha256-OBp2Ns/3CqO6VJrBm/Alc1kwpN+Bpsjf1THRyxZJJgg='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; child-src 'self'; frame-src 'none'; connect-src 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#fff1d3">
@@ -569,7 +569,7 @@ main #resetZoom{position:absolute;right:max(2%,50% - 255px);width:42px;min-width
 'use strict';
 const $=id=>document.getElementById(id),PI=Math.PI,{sin,cos,max,min,abs}=Math,clamp=(x,a,b)=>max(a,min(b,x));
 let render,started=false;
-const gameVersion='2.1.1';
+const gameVersion='2.1.2';
 for(const screen of ['start','home'])block($(screen),'Ver. '+gameVersion,'gameVersion');
 $('start').onclick=()=>{if(started)return;started=true;$('start').hidden=true;begin()};
 const key='neko-osewa-v2',friends=['','ぎんちゃん','ちゃちゃ','くりーむ','くろすけ','みけちゃん','そら','ルナ','まろん','ごま','あお'],needs=[0,6,15,27,42,60,84,100,125,155,190],outfits=['なし','🎀 リボン','🌸 おはな','👑 おうかん','⭐ おほしさま'],prices=[0,0,9,24,48];
@@ -615,7 +615,7 @@ function homeData(old){
 const guestOf=(a,i)=>i>=baseSlots&&i<cap&&a.house?.joined?.[i-baseSlots]===true;
 
 const games=['なでなで','ごはん','あそぶ','おふろ','おさんぽ','ねんね','おともだちとあそぶ'],lines=['そこそこ、きもちいいにゃ','もぐもぐ、おいしいにゃ','つかまえるにゃ！','あわあわ ふわふわ〜','おはな、みつけたにゃ','すぅ… すぅ…','いっしょに ぴょん！'];
-const letters=[[0,'きょうから ずっと いっしょだね！\nなでなで だいすき。'],[6,'おともだちが きたよ！\nなまえで えらんでね。\nねこを タップして なまえを おすと かえられるよ。'],[15,'まいにち わくわく。\nこんどは なにして あそぶ？'],[30,'いつも おせわしてくれて\nありがとうにゃ。'],[60,'にぎやかに なってきたね。\nみんなと おひるね しよう！'],[84,'７ひきに なったね！\nずーっと なかよしだよ。']];
+const letters=[[0,'きょうから ずっと いっしょだね！\nなでなで だいすき。'],[6,'おともだちが きたよ！\nずかんで かおを おしてね。\nメニュー → ② くらし → なまえ で かえられるよ。'],[15,'まいにち わくわく。\nこんどは なにして あそぶ？'],[30,'いつも おせわしてくれて\nありがとうにゃ。'],[60,'にぎやかに なってきたね。\nみんなと おひるね しよう！'],[84,'７ひきに なったね！\nずーっと なかよしだよ。']];
 function clean(s){return typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,8).join(''):''}
 const int=(x,n)=>Number.isSafeInteger(x)&&x>=0&&x<=n?x:0;
 const hatCosts=[...prices,12,35,55,78];
@@ -780,6 +780,8 @@ function validated(a){
 const S=readGame(),owned=i=>hasCat(S,i);
 const HSE=S.house,where=i=>HSE.where[i],floorNow=()=>where(S.partner),onFloor=f=>ids().filter(i=>where(i)===f);
 const EX=HSE.expand,canVisit=f=>EX.open[f],openedPlaces=()=>buildOrder.filter(canVisit);
+// Older builds sold the third floor independently. Keep it and supply the missing landing.
+if(EX.open[2]&&!EX.open[1]){EX.open[1]=true;EX.owned[1]=1}
 const placeAt=i=>placeNames[where(i)];
 const currentMission=()=>[0,...floors.map((_,i)=>i).filter(f=>f>0&&canVisit(f))][HSE.tally[15]%(1+openedPlaces().length)];
 const bump=(i,n=1)=>HSE.tally[i]=min(9999999,HSE.tally[i]+n);
@@ -1200,39 +1202,40 @@ function block(p,s,cls=''){
 }
 const pageTitle=['📣 おしらせ','💌 ねこから','📖 あそびかた'];
 const guide=[
- ['🏠 おうち','おせわで 🪙 3まい。おうち → ひろげる で おにわや おへやを つくろう！ みんなは じゆうに おでかけ！'],
+ ['🐾 メニューの みかた','おへやの 下に なでる・ごはん・あそびば・ずかん。おみずは ごはん の なかだよ。\n① おせわ → おふろ・ねんね・びょういん など\n② くらし → きせかえ・なまえ・デパート など\n③ きろく → しゃしん・アルバム・もくひょう・おてがみ・ひきつぎ など'],
+ ['🏠 おうち','「なでる」や「ごはん」を さいごまで あそぶと 🪙３まい。おうち → おうちを ひろげる で ばしょを ふやそう。３かいの まえに ２かいを つくってね。'],
  ['🐱 みんなに あいたい','ひとつの ばしょに 21ひきまで みえるよ。ほかの ばしょの子は ずかんの かお →「ここに よぶ」。\nばしょを きめるなら ずかん → ⚙️ おでかけ。📌 を はずすときは「おまかせ」。'],
- ['✨ であい','おうち → であいで 41ひきの ヒント！ おまつりも あそびも いつでも できるよ。'],
- ['🐾 けんか しちゃったら','おへやに ３びき いじょう いると、おもちゃの とりあいに なることも。ふたりを タップするか「とめる」で なかなおり。おやつは １こを はんぶんこ。まっても だいじょうぶ！'],
- ['♥ なかまは いつ くるの？','おせわを さいごまで あそぶと ♥５。\nとちゅうで もどると ♥２（すぐ もどると ０）。\n🎁 ギフトは まいにち ♥３。\n🌟 おねがいを かなえると さらに ♥３ と シール！\nハートは つかっても へらないよ。'],
- ['🏥 びょういん','おへやの「びょういん」で けんこうチェック！ かぜの ときは せんせいの おくすりと にゅういんで ゆっくり やすむよ。いつでも ０コイン。ゲームの おはなしだよ。'],
- ['☀️ すきな あそび','ずかんで ねこを えらんで、みどりの ボタンを おそう。さいごまで あそぶと なかよし ＋２！'],
- ['🐾 ねこを よぶ・やすませる','「ずかん」で かおの 下の「よぶ」「やすむ」を おそう。かおを おすと くわしく みられるよ。\nねこを タップすると あいぼうに。なまえが でたら おすと ８もじまで かえられるよ。'],
- ['🏁 おともだちと かけっこ','「ふたりで」で あいてを えらび、「かけっこ」を おしてね。\nひだりが あいぼう。おうえんを ３かいで いっしょに ゴール。４かいで おいこせるよ！\nまだ ひとりなら ぎんちゃんが あそびにくるよ。'],
+ ['✨ であい','おうち → であい。ヒントを みて あそぼう。💌 のついた かお → むかえる で なかまに！ おまつりは あそびば に あるよ。'],
+ ['🐾 けんか しちゃったら','おへやに ３びき いじょう いると、おもちゃの とりあいに なることも。けんかしている どちらかの子を タップするか「とめる」で なかなおり。おやつは １こを はんぶんこ。まっても だいじょうぶ！'],
+ ['♥ なかまは いつ くるの？','おせわを さいごまで あそぶと ♥５。\nとちゅうで もどると ♥２（すぐ もどると ０）。\n② くらし → 🎁 ギフトは まいにち ♥３。\n③ きろく → 🌟 おねがいを かなえると さらに ♥３ と シール！\nハートは つかっても へらないよ。'],
+ ['🏥 びょういん','メニュー → ① おせわ → びょういん で けんこうチェック！ かぜの ときは せんせいの おくすりと にゅういんで ゆっくり やすむよ。いつでも ０コイン。ゲームの おはなしだよ。'],
+ ['☀️ すきな あそび','ずかん → かお →「で あそぶ」で チャレンジ！ クリアで なかよし ＋２。すきな おもちゃも かおを おすと わかるよ。メニュー → ① おせわ → おもちゃ で えらぼう。'],
+ ['🐾 ねこを よぶ・やすませる','「ずかん」で かおの 下の「よぶ」「やすむ」を おそう。かおを おすと くわしく みられるよ。\nねこを タップすると あいぼうに。メニュー → ② くらし → なまえ で ８もじまで かえられるよ。'],
+ ['🏁 おともだちと かけっこ','メニュー → ① おせわ → ふたりで。あいてを えらび、「かけっこ」を おしてね。\nひだりが あいぼう。おうえんを ３かいで いっしょに ゴール。４かいで おいこせるよ！\nまだ ひとりなら ぎんちゃんが あそびにくるよ。'],
  ['💞 なかよしって なに？','さいごまで おせわで あいぼうに ＋１。ふたりで あそぶと かっても まけても ふたりに ＋２。おためしの 子は なかまに なってから たまるよ。\n２・６・１２ポイントで レベルアップ。Lv.２と４で おてがみが くるよ。'],
- ['🏆 パーティーと ごほうび','７しゅるいの おせわ、シール３まい、７ひきが Lv.２。どれか ひとつで パーティーと ティアラが もらえるよ！\n「もくひょう」で なんどでも あそべるよ。'],
- ['🏥 げんきかな？','🌀 は びょういん、🐾 は おさんぽの あいず。マークを おしてね。あわてなくて だいじょうぶ！'],
+ ['🏆 パーティーと ごほうび','７しゅるいの おせわ、シール３まい、７ひきが Lv.２。どれか ひとつで パーティーと ティアラが もらえるよ！\nメニュー → ③ きろく → もくひょう で なんどでも あそべるよ。'],
+ ['🏥 げんきかな？','🌀 は びょういん、🐾 は おさんぽの あいず。「おうち」の 🐾 は ほかの ばしょの おしらせだよ。'],
  ['🎒 ぼうけん','あそびば → ぼうけん！ ねこを えらんで、まるたを ジャンプ。おてがみを とどけると、その子の なかよしが アップ！'],
- ['💕 いっしょに おせわ','ずかん → かぞくずかんで カップルや 子どもを みられるよ。こねこが うまれたら、メニュー → ① おせわで カップルや かぞくを えらんでね。おやつは １こを みんなで わけるよ。'],
- ['🎲 おまかせ おさんぽ','４つの みちと ５つの ひみつの みち。たまに おまけも みつかるよ！'],
- ['🌱 かぞく','♥84と なかよし Lv.4の ちがう かぞくの 女の子と 男の子で カップルに。こねこを むかえてから ♥84で つぎの子。おやも 子も ずかんで えらべるよ。Lv.4で おとな、Lv.10で だいしんゆう！'],
- ['🪙 まちと おさんぽ','さいごまで あそぶと コイン３まい。② くらし → デパートで おやつを かおう。おさんぽで ひみつの子にも あえるよ！ ゆび２ほんで ねこを おおきく できるよ。'],
+ ['💕 いっしょに おせわ','ずかん → かぞくずかんで カップルや 子どもを みられるよ。こねこが うまれたら、メニュー → ① おせわ →「カップル」か「かぞくで」を おしてね。おやつは １こを みんなで わけるよ。'],
+ ['🎲 おまかせ おさんぽ','メニュー → ① おせわ → おさんぽ。４つの みちと ５つの ひみつの みち。たまに おまけも みつかるよ！'],
+ ['🌱 かぞく','メニュー → ① おせわ → こねこ。♥84と なかよし Lv.4の ちがう かぞくの 女の子と 男の子で カップルに。こねこを むかえてから ♥84で つぎの子。おやも 子も ずかんで えらべるよ。Lv.4で おとな、Lv.10で だいしんゆう！'],
+ ['🪙 まちと おさんぽ','おさんぽを さいごまで あそぶと コイン３まい。② くらし → デパートで おやつを かおう。おさんぽで ひみつの子にも あえるよ！ ゆび２ほんで ねこを おおきく できるよ。'],
  ['🍪 おやつと きせかえ','ごはんで おやつを えらぼう。すきな おやつで なかよし さらに ＋１。ずかんに のるよ！ きせかえは ぼうし・くびわ・いろを べつべつに えらんでね。'],
- ['🎀 おへやと きせかえ','♥６・１５・３０・６０・８４で おへやが にぎやかに！\n「きせかえ」で リボン、♥９で おはな、♥２４で おうかん、♥４８で おほしさま。']
+ ['🎀 おへやと きせかえ','♥６・１５・３０・６０・８４で おへやが にぎやかに！\n② くらし → きせかえ で リボン、♥９で おはな、♥２４で おうかん、♥４８で おほしさま。']
 ];
 function mailbox(){
  let a=[
- {id:'town',from:'まちへ いこう！',text:'① おせわで コインを ３まい ゲット！ デパートで おやつを かおう。\nおさんぽは ４つの みち。ひみつの ねこや おやつを さがそう。\nずかんは おへやの 下。もようがえは メニュー → ② くらし。ふたりと なかよし Lv.4に なったら ① おせわ → こねこ。\nゆび２ほんで おおきく できるよ！'},
- {id:'welcome',from:'おせわの はじめかた',text:'こんにちは！ ねこルームの うんえいだよ。\nおせわを さいごまで あそぶと ♥５。\n♥６で '+nameOf(1)+'が くるよ。\n「ギフト」を おすと まいにち ♥３！\n\n'+nextCat()},
- {id:'family',from:'おやつ・きせかえ・かぞく',text:'「ごはん」に おやつが ふえたよ！ すきな おやつで なかよし さらに ＋１。\n「きせかえ」で ぼうしと くびわを あわせよう！\n「もくひょう」→「かぞく」で おかあさんに なる ゆめも かなうよ。'},
- {id:'book',from:'おともだち ずかんが できたよ！',text:'🐾「ずかん」で なかまを さがそう！\nなまえを おすと その子を くるっと まわせるよ。「やすむ」で おへやから かくれて、「よぶ」で もどれるよ。\nなかよしの ごほうびは Lv.２と４の おてがみ！'},
+ {id:'town',from:'まちへ いこう！',text:'「なでる」を さいごまで あそぶと コイン３まい！ メニュー → ② くらし → デパート で おやつを かおう。\n① おせわ → おさんぽ は ４つの みち。ひみつの ねこや おやつを さがそう。\nずかんは おへやの 下。② くらし → もようがえ で おへやを かえよう。\nゆび２ほんで おおきく できるよ！'},
+ {id:'welcome',from:'おせわの はじめかた',text:'こんにちは！ ねこルームの うんえいだよ。\nおせわを さいごまで あそぶと ♥５。\n♥６で '+nameOf(1)+'が くるよ。\nメニュー → ② くらし → ギフト を おすと まいにち ♥３！\n\n'+nextCat()},
+ {id:'family',from:'おやつ・きせかえ・かぞく',text:'「ごはん」に おやつが ふえたよ！ すきな おやつで なかよし さらに ＋１。\nメニュー → ② くらし → きせかえ で ぼうしと くびわを あわせよう！\n① おせわ → こねこ で ♥ と なかよしの じゅんびを みよう。'},
+ {id:'book',from:'おともだち ずかんが できたよ！',text:'🐾「ずかん」で なかまを さがそう！\nかお → くわしく で その子を くるっと まわせるよ。「やすむ」で おへやから かくれて、「よぶ」で もどれるよ。\nなかよしの ごほうびは Lv.２と４の おてがみ！'},
  {id:'play',from:'あたらしい あそびが きたよ！',text:'うんえいからの おしらせ\nメニュー → ① おせわ →「ふたりで」で あいてを えらんで かけっこ！「おうえん」を おそう。\nふたりで さいごまで あそぶと なかよし ＋２。\n「ずかん」で おへやに だれを よぶか えらべるよ。\n③ きろく → もくひょう から パーティーに いこう！'}
  ];
- for(const i of ids().slice(1))a.push({id:'cat'+i,cat:i,from:nameOf(i)+'が きたよ！',text:(i===gardenCat?'おにわ':i>=baseSlots?'おでかけ':isChild(i)?'かぞく':i>=11?'おさんぽ':'♥'+needs[i])+'で なかまに なったよ！\n'+'モチーフは '+motifs[i]+'。'+familyText(i)+'を みてね！\n'+nameOf(i)+'は '+traits[i]+'。\n「ずかん」で えらんで あそんでね。\n\n'+nextCat()});
+ for(const i of ids().slice(1))a.push({id:'cat'+i,cat:i,from:nameOf(i)+'が きたよ！',text:(i===gardenCat?'おにわ':i>=baseSlots?'であい':isChild(i)?'かぞく':i>=11?'おさんぽ':'♥'+needs[i])+'で なかまに なったよ！\n'+'モチーフは '+motifs[i]+'。'+familyText(i)+'を みてね！\n'+nameOf(i)+'は '+traits[i]+'。\n「ずかん」で えらんで あそんでね。\n\n'+nextCat()});
  letters.forEach(([v,s],j)=>{if(S.hearts>=v)a.push({id:'old'+j,cat:0,from:(S.family[0]?.name||S.name)+'より　♥'+v,text:s,legacy:j})});
- S.family.forEach((e,i)=>{for(const lv of [2,4])if(e.xp>=heartsAt[lv-1])a.push({id:'pal0-'+lv+'-'+i,cat:0,from:e.name+'と Lv.'+lv+'！',text:lv===2?'いっしょに あそんでくれて ありがとう。\n'+traits[0]+'な '+e.name+'と、また あそぼうね！':'だいしんゆうに なったね！\n'+e.name+'は きみのことが だいすき。ぎゅっ♡'})});
- for(const i of ids())for(const lv of [2,4])if(level(i)>=lv)a.push({id:'pal'+i+'-'+lv+(i===0?'-'+S.family.length:''),cat:i,from:nameOf(i)+'と Lv.'+lv+'！',text:lv===2?'いっしょに あそんでくれて ありがとう。\n'+traits[i]+'な '+nameOf(i)+'と、また あそぼうね！':'だいしんゆうに なったね！\n'+nameOf(i)+'は きみのことが だいすき。ぎゅっ♡'});
- prizes.forEach((s,i)=>{if(unlocked(i))a.push({id:'prize'+i,from:s+'の しょうたいじょう',text:tasks[i]+'を たっせい！\n「もくひょう」で パーティーが ひらけるよ。\n「きせかえ」に ティアラも とどいたよ！'})});
+ S.family.forEach((e,i)=>{for(const lv of [2,4])if(e.xp>=heartsAt[lv-1])a.push({id:'pal0-'+lv+'-'+i,cat:0,from:e.name+'と Lv.'+lv+'！',text:lv===2?'いっしょに あそんでくれて ありがとう。\n'+traits[0]+'な '+e.name+'と、また あそぼうね！':'もっと なかよしに なったね！\n'+e.name+'は きみのことが だいすき。ぎゅっ♡'})});
+ for(const i of ids())for(const lv of [2,4])if(level(i)>=lv)a.push({id:'pal'+i+'-'+lv+(i===0?'-'+S.family.length:''),cat:i,from:nameOf(i)+'と Lv.'+lv+'！',text:lv===2?'いっしょに あそんでくれて ありがとう。\n'+traits[i]+'な '+nameOf(i)+'と、また あそぼうね！':'もっと なかよしに なったね！\n'+nameOf(i)+'は きみのことが だいすき。ぎゅっ♡'});
+ prizes.forEach((s,i)=>{if(unlocked(i))a.push({id:'prize'+i,from:s+'の しょうたいじょう',text:tasks[i]+'を たっせい！\n③ きろく → もくひょう で パーティーが ひらけるよ。\n② くらし → きせかえ に ティアラも とどいたよ！'})});
  return a
 }
 const unread=m=>!S.readMail.includes(m.id)&&!(m.legacy<S.opened);
@@ -1282,7 +1285,7 @@ function inbox(tab=0,showPals=false){
   const pals=document.createElement('details'),label=document.createElement('summary');
   label.textContent='🐾 おともだち いちらん';pals.append(label);p.append(pals);
   for(let i=1;i<21;i++)block(pals,(owned(i)?'✓ ':'♡ ')+(owned(i)||i<11?nameOf(i):'？？？')+(i<11?'　♥'+needs[i]:'　おさんぽ'),'threshold')
-  button(p,'✨ あたらしい おともだち',encounters,'mint');
+  button(p,'✨ であい',encounters,'mint');
   pals.open=showPals;
   for(const [j,[name,t]] of guide.entries()){
    const d=document.createElement('details'),title=document.createElement('summary');title.textContent=name;d.append(title);p.append(d);
@@ -1398,7 +1401,7 @@ function goals(){
  const p=pop('🏆 もくひょう','');
  button(p,'✨ '+nextGoal(),encounters,'mint');
  block(p,nextCat()+'\nさいごまで あそぶと ♥５','summary');
- button(p,'なかまの ふやしかた',()=>inbox(2,true));
+ button(p,'♥ と おさんぽの ヒント',()=>inbox(2,true));
  button(p,'🌱 かぞく',family,'mint');
  missions(p);
  const scores=totals();
@@ -1464,7 +1467,7 @@ function groupMenu(g){
   },i%3===1?'mint':'').dataset.care=i
  });
  if(groups(g.kind).length>1)button(grid,'えらびなおす',()=>pickGroup(g.kind));
- block(p,'さいごまで あそぶと みんな なかよし ＋1','summary')
+ block(p,'さいごまで あそぶと みんな なかよし ＋1。すきな おやつや おもちゃなら さらに ＋1','summary')
 }
 function surpriseBonus(){
  if(!surpriseWalk)return '';
@@ -1654,7 +1657,7 @@ function decorate(item=2){
 }
 function missions(p){
  block(p,'🪙 '+S.coins+'まい　これまで '+S.earned+'まい','summary');
- const tasks=[['４つの みち',S.routes.toString(2).split('1').length-1,4,20],['なかよし Lv.6',ids().filter(i=>level(i)>=6).length,2,40],['おみず',S.water,3,10],['おさんぽ',S.walks,10,30],['かぞくの 子',S.parents.length,1,35],['コインを ためる',S.coins,100,40],['なかよし MAX',ids().filter(i=>level(i)===10).length,5,100],['ずかん',ids().length,100,500]];
+ const tasks=[['４つの みち',S.routes.toString(2).split('1').length-1,4,20],['なかよし Lv.6',ids().filter(i=>level(i)>=6).length,2,40],['おみず',S.water,3,10],['おさんぽ',S.walks,10,30],['かぞくの 子',S.parents.length,1,35],['コインを ためる',S.coins,100,40],['なかよし MAX',ids().filter(i=>level(i)===10).length,5,100],['ずかんに 100ひき',ids().length,100,500]];
  tasks.forEach(([s,v,n,c],i)=>{
   const done=S.awards&1<<i;
   const b=button(p,(done?'✅ ':v>=n?'🎁 もらう ':'')+s+' '+(done?n:min(v,n))+'/'+n+'　🪙'+c+(i<2?' ＋ '+styles[i+3]:''),()=>{
@@ -1925,7 +1928,7 @@ function finish(){
  }
  if(mode<0)return;
  const members=careGroup?.ids||[S.partner],lead=members[0],together=!!careGroup;
- const activity=mode===8?6:mode;
+ const activity=mode===8?6:mode,priorBonds=members.map(id=>S.bonds[id]);
  let reward=mode===7?0:elapsed>=11.95?5:elapsed>=.7?2:0;
  const before=count(),oldScores=totals(),wasMature=mature(),wasLevel=level(lead);
  const earned=reward===5&&collect(activity);
@@ -1965,8 +1968,8 @@ function finish(){
   else if(count()===before){
    const lv=level(lead);
    if(lv>wasLevel)preview('💞 '+nameOf(lead)+'と なかよし Lv.'+lv+'！',roster);
-   else if(together)preview('💞 '+members.length+'ひき なかよし ＋1　♥ ＋'+(earned?8:5)+'　🪙 ＋3',roster);
-   else preview('🪙+3　♥ +'+(earned?8:5)+(earned?' シール！':'')+'　⭐ おせわ '+totals()[0]+'/7　💞 ＋'+(activity===6||activity===1&&dish===favorite(S.partner)?2:1),goals)
+   else if(together)preview('💞 '+members.length+'ひき なかよし あわせて ＋'+members.reduce((v,id,j)=>v+S.bonds[id]-priorBonds[j],0)+'　♥ ＋'+(earned?8:5)+'　🪙 ＋3',roster);
+   else preview('🪙+3　♥ +'+(earned?8:5)+(earned?' シール！':'')+'　⭐ おせわ '+totals()[0]+'/7　💞 ＋'+(S.bonds[lead]-priorBonds[0]),goals)
   }
  }
  if(find)preview(...find);else if(S.walkDue===S.partner&&S.careCount===S.lastHint)preview('🐾 うんどうぶそくかも。おさんぽ しよう！',routes);setZoom(1);
@@ -2858,7 +2861,7 @@ function placeScene(home,k,ms,list){
 }
 
 function floorScene(home,heroCat,ms){
- const f=sceneFloor(ms);loft.visible=home&&f===1;sleepLoft.visible=home&&f===2;
+ const f=sceneFloor(ms);if(home&&rail.dataset.showing!==String(f))refreshFloors();loft.visible=home&&f===1;sleepLoft.visible=home&&f===2;
  seasonTree.visible=home&&!!HSE.party;
  if(seasonTree.visible)holiday.material.color.set([0,0x008c6f,0xff731e,0xe83948][HSE.party]);
  medalShelf.visible=home&&f===1&&HSE.star>=5;
@@ -2884,9 +2887,10 @@ for(let j=0;j<5;j++){
  for(let k=-1;k<=1;k++)egg(g,0xc97040,.081*k,.066-.023*abs(k),.12,.032,.045,.015);
  tokens.push(g)
 }
-function refreshRoom(){
- if(styleHere()!==tint){
-  tint=styleHere();
+function refreshRoom(f){
+ const theme=f?HSE.themes[f]:S.style,layout=f?HSE.rooms[f]:S.slots;
+ if(theme!==tint){
+  tint=theme;
   for(const {attr,keys} of paintable){
    for(let i=0;i<keys.length;i++)if(keys[i]>=0){
     const c=roomColors[tint][keys[i]];attr.setXYZ(i,c.r,c.g,c.b)
@@ -2897,7 +2901,7 @@ function refreshRoom(){
   rugs.forEach((o,i)=>o.visible=i===tint)
  }
  furniture.forEach((o,i)=>{
-  const [x,z]=places[layoutHere()[i]];o.position.x=x;o.position.z=z;
+  const [x,z]=places[layout[i]];o.position.x=x;o.position.z=z;
   if(i===0)o.rotation.y=-x*.1;
   o.scale.setScalar(i<2&&z>0?.62:i===0?.83:1)
  })
@@ -5190,7 +5194,7 @@ function step(ms){
  if(park.visible&&!scene.fog)scene.fog=new T.Fog(0xfff5d9,15,28);
  if(mode===4)pathScene(t,(t-6)*pace);
  if(mode===8)pathScene(t,0);
- cafeRoom.visible=mode===1&&outing;if(!home||floorNow()<3||!editRoom.hidden)refreshRoom();
+ cafeRoom.visible=mode===1&&outing;if(!home||floorNow()<3||!editRoom.hidden)refreshRoom(sceneFloor(ms));
  if(!park.visible)scene.fog=null;
  upgrades.forEach((o,i)=>o.visible=S.hearts>=[6,15,30,60,84][i]);
  [palm,food,toys,bath,park,nest].forEach((o,i)=>o.visible=i===4?park.visible:i===mode);
@@ -5430,7 +5434,7 @@ look(0,cy,cz,zoom,land?5.9:4.72,angle+facing,clamp(pitch+tilt,.064,1.38),.479);
  furniture.forEach((item,i)=>{
   let pos=item.position,along=pos.x*cam.position.x+pos.z*cam.position.z;
   item.visible=!specialToy&&(!sharing||pos.z< -3.5)&&!(mode===5&&i===2)&&room.visible&&!cafeRoom.visible&&(!crowded||pos.z< -3.5||i===2)&&(i!==4||home)&&(home&&abs(pos.x)>1&&abs(pos.z)<1||along<=0||abs(pos.x*cam.position.z-pos.z*cam.position.x)>Math.hypot(cam.position.x,cam.position.z)*[2.88,1.88,1.99,1.14,.72][i])
-  if(home&&crowded&&pos.z> -3.5){item.visible=true;pos.x=layoutHere()[i]===3?-2.94:layoutHere()[i]===4?1.63:2.94;pos.z=layoutHere()[i]===4?2.8:.12;item.scale.setScalar(i<2?.39:.62)} if(home&&!crowded&&layoutHere()[i]===4){item.visible=true;item.position.x=1.26;item.position.z=1.14;item.scale.setScalar(i<2?.44:.8)}
+  if(home&&crowded&&pos.z> -3.5){item.visible=true;pos.x=(sceneFloor(ms)?HSE.rooms[sceneFloor(ms)]:S.slots)[i]===3?-2.94:(sceneFloor(ms)?HSE.rooms[sceneFloor(ms)]:S.slots)[i]===4?1.63:2.94;pos.z=(sceneFloor(ms)?HSE.rooms[sceneFloor(ms)]:S.slots)[i]===4?2.8:.12;item.scale.setScalar(i<2?.39:.62)} if(home&&!crowded&&(sceneFloor(ms)?HSE.rooms[sceneFloor(ms)]:S.slots)[i]===4){item.visible=true;item.position.x=1.26;item.position.z=1.14;item.scale.setScalar(i<2?.44:.8)}
  });
  if(home&&started&&S.sick.length){
   const sick=cats[S.sick[0]];
@@ -5982,7 +5986,8 @@ function expandHome(){
  const options=future(),g=block(p,'','lots');
  for(const f of options){
   const cost=floors[f][1];
-  const b=tile(g,placeIcons[f],floors[f][0],()=>confirmCoins(placeIcons[f]+' '+floors[f][0]+'を つくる？',cost,expandHome,()=>{
+  const label=f<3?placeNames[f]+'・'+floors[f][0]:floors[f][0];
+  const b=tile(g,placeIcons[f],label,()=>confirmCoins(placeIcons[f]+' '+label+'を つくる？',cost,expandHome,()=>{
    if(!purchase(cost,()=>!canVisit(f)&&future().includes(f),()=>{
     EX.open[f]=true;EX.owned[f]=1;
     if(f===3){HSE.joined[gardenCat-baseSlots]=true;HSE.where[gardenCat]=3;keepDay(gardenCat)}
@@ -6022,7 +6027,7 @@ function catalog(f){
 function meetGuide(){
  const p=pop('🐱 ねこを むかえる','');
  const card=block(p,'','lesson');
- for(const [icon,text] of [['🔍','ヒントを みよう'],['🧶','あそんで みよう'],['💌','かおを タップ！']]){
+ for(const [icon,text] of [['🔍','ヒントを みよう'],['🧶','あそんで みよう'],['💌','この子を タップ！']]){
   const row=block(card,icon+'　'+text);row.style.margin='6px 0';row.style.textAlign='left';row.style.paddingLeft='7%'
  }
  block(card,'「むかえる」を おすと なかまに！','tileName');
@@ -6033,11 +6038,11 @@ function meetGuide(){
  button(p,'あそびかたへ',()=>houseGuide(0))
 }
 function houseGuide(i=0){
- const steps=[['🐱','ねこを むかえよう','「であい」の ヒントを みて あそぼう！','むかえかた',meetGuide],
- ['🪙','コインを ためよう','なでなでや ごはんを さいごまで。コインが 3まい ふえるよ！','なでてみる',()=>{closePop();choose(0)}],
- ['🔨','おうちを ひろげよう','つくりたい ばしょを おして、コインで こうかん。おにわに ねこが くるよ。','ひろげる',expandHome],
- ['🏠','いっしょに いこう','ばしょの えを おすと、あいぼうと いけるよ。ほかの子は かぞくで おでかけ。','おうちへ',houseMenu],
- ['🧸','おもちゃを えらぼう','かぐを えらんで あそぶと、つぎの おもちゃが ふえるよ！','えらぶ',()=>catalog(floorNow())],
+ const steps=[['🐱','ねこを むかえよう','おうち → であい。ヒントを みて あそぼう！','むかえかた',meetGuide],
+ ['🪙','コインを ためよう','「なでる」や「ごはん」を さいごまで。コインが 3まい ふえるよ！','なでてみる',()=>{closePop();choose(0)}],
+ ['🔨','おうちを ひろげよう','おうち → おうちを ひろげる。３かいの まえに ２かいを つくろう！','ひろげる',expandHome],
+ ['🏠','いっしょに いこう','ばしょの えを おすと、あいぼうと いけるよ。ほかの子は ひとりでも かぞくでも おでかけするよ。','おうちへ',houseMenu],
+ ['🧸','おもちゃを えらぼう','おうち → かぐ・おもちゃ → ここで あそぶ。３かい あそぶと しなものが ふえるよ！','えらぶ',()=>catalog(floorNow())],
  ['🐾','どこに いるかな？','みんな じゆうに おでかけするよ。ほかの ばしょの子は ずかんの かお →「ここに よぶ」。','ずかん',roster]];
  const [pic,title,hint,label,fn]=steps[i],p=pop('あそびかた　'+(i+1)+' / '+steps.length,'');
  const card=block(p,'','lesson');block(card,pic,'placePic');block(card,title,'tileName');block(card,hint);
@@ -6058,7 +6063,7 @@ function familyUnits(){
 }
 function startStairs(from,to){
  const steps=Math.abs(to-from);
- climb=from<3&&to<3&&steps&&!gentleMotion.matches?{start:performance.now(),from,to,up:to>from,steps,duration:steps===2?800:1060}:null;
+ climb=from<3&&to<3&&steps&&!gentleMotion.matches?{start:performance.now(),from,to,up:to>from,steps,duration:steps===2?1000:1060}:null;
  if(climb&&steps===2)climb.middle=canVisit(1)
 }
 function sceneFloor(ms){
@@ -6182,11 +6187,12 @@ function needText(i){
 function refreshFloors(){
  rail.replaceChildren();
  const places=floors.map((_,f)=>f).filter(canVisit),alerts=floors.map((_,f)=>onFloor(f).filter(needText).length);
- const active=[floorNow(),...places.filter(f=>f!==floorNow())].slice(0,3).sort((a,b)=>a-b);
+ const display=sceneFloor(performance.now());rail.dataset.showing=String(display);
+ const active=[display,...places.filter(f=>f!==display)].slice(0,3).sort((a,b)=>a-b);
  for(const f of active){
-  const a=onFloor(f),n=alerts[f],b=button(rail,placeNames[f],()=>visit(f),f===floorNow()?'chosen':'');
+  const a=onFloor(f),n=alerts[f],b=button(rail,placeNames[f],()=>visit(f),f===display?'chosen':'');
   if(f<2)drawIcon(b,['sofa','yarn'][f]);else b.prepend(block(document.createElement('div'),placeIcons[f],'placeIcon'));
-  b.dataset.floor=f;b.setAttribute('aria-pressed',String(f===floorNow()));block(b,a.length+'ひき');
+  b.dataset.floor=f;b.setAttribute('aria-pressed',String(f===display));block(b,a.length+'ひき');
   if(n)block(b,(a.some(i=>S.sick.includes(i))?'🏥':a.some(i=>HSE.hunger[i]===5)?'🍚':'🌷')+n,'signal')
  }
  if(places.length<3){
@@ -6217,7 +6223,7 @@ function visit(f){
  if(!canVisit(f))return expandHome();
  const list=onFloor(f),alerts=list.filter(needText);
  if(f!==floorNow()&&!alerts.length)return travel(f);
- const p=pop(placeIcons[f]+' '+floors[f][0],list.length+'ひき　'+(alerts.length?'あいに いこう':'みんなで あそぼう'));
+ const p=pop(placeIcons[f]+' '+(f<3?placeNames[f]+'・':'')+floors[f][0],list.length+'ひき　'+(alerts.length?'あいに いこう':'みんなで あそぼう'));
  if(f!==floorNow())button(p,nameOf(S.partner)+'と いく',()=>travel(f),'yes');
  else {
   button(p,fittings[f][EX.active[f]][0]+' '+placeAction(f),placePlay,'yes').id='placePlay';
@@ -6235,7 +6241,7 @@ function visit(f){
  },'lineBtn');
 
  if(f===floorNow()&&!S.solo&&(eligible(f).length>=maxRoom||shown().length-1<eligible(f).length))button(p,'つぎの子を よぶ',nextRoomPage);
- if(f===floorNow())button(p,['📷 しゃしん','🧶 あそぶ','🌙 ねんね','🌿 ねこくさ','⚽ おいかけっこ','🫧 あわあそび'][f],[photo,playRoom,()=>{closePop();choose(5)},()=>catalog(f),()=>{closePop();choose(6)},()=>{closePop();choose(3)}][f])
+ if(f===floorNow())button(p,['📷 しゃしん','🧶 あそびば','🌙 ねんね','🌿 ねこくさ','⚽ おいかけっこ','🫧 あわあそび'][f],[photo,playRoom,()=>{closePop();choose(5)},()=>catalog(f),()=>{closePop();choose(6)},()=>{closePop();choose(3)}][f])
  if(list.length)gallery(p,list,jumpTo,i=>(S.rest.includes(i)?'🌙 ':'')+closeness(i))
 }
 function moveSet(list,f){
@@ -6382,7 +6388,7 @@ function goal(j){
  if(baseSlots+j===gardenCat)return [Number(canVisit(3)),1,'おにわを つくる'];
  const t=HSE.tally;
  const paths=[[S.hearts,'♥'],[S.careCount,'おせわ'],[S.walks,'おさんぽ'],[ids().filter(i=>level(i)>=4).length,'Lv.4 の子'],[S.slots[0]!==0||t[16]?1:0,'もようがえで ソファを うごかす'],
- ...playLabels.map((v,i)=>[t[i],v]),[t[5],'📷 しゃしん'],[t[8],'🎒 ぼうけんクリア'],[t[10],'すきな おもちゃで あそぶ'],[t[12],'3かいで ねんね'],[t[13],'すきな おやつ'],[t[6],'おいわい'],[t[9],'2かいで ミニゲーム'],[HSE.badge&1,'🎄 クリスマス'],[(HSE.badge>>1)&1,'🎃 ハロウィン'],[(HSE.badge>>2)&1,'🎍 おしょうがつ']];
+ ...playLabels.map((v,i)=>[t[i],v]),[t[5],'📷 しゃしん'],[t[8],'🎒 ぼうけんクリア'],[t[10],'すきな おもちゃで さいごまで'],[t[12],'3かいで さいごまで ねんね'],[t[13],'すきな おやつ'],[t[6],'おいわい'],[t[9],'2かいで ミニゲームを クリア'],[HSE.badge&1,'🎄 クリスマス'],[(HSE.badge>>1)&1,'🎃 ハロウィン'],[(HSE.badge>>2)&1,'🎍 おしょうがつ']];
  const later=[[t[0]+t[1],'キャッチ'],[t[2]+t[3]+t[4],'さがす あそび'],[t[11],'かぞくで おさんぽ'],[HSE.star,'あそびばの ほし'],[ids().filter(i=>level(i)===10).length,'Lv.10 の子'],[t[7],'おたんじょうび'],[t[14],'おつかい'],[t[15],'しゃしんミッション'],[t[8],'🎒 ぼうけんクリア'],[t[13],'すきな おやつ']];
  const [v,title]=j<20?paths[j]:later[j%10];
  const n=j<20?[3,3,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1][j]:[4,5,1,12,1,2,3,2,3,4][j%10]*(j>=30?3:1);
@@ -6460,7 +6466,7 @@ function celebrate(s){
  if(ready&&mode===-1)startGame(7)
 }
 function playRoom(){
- const p=pop('🧶 あそびば','2かいに メダルを かざろう！ ほし '+HSE.star+'こ ・ あと '+(5-HSE.star%5)+'かいで メダル！');
+ const p=pop('🧶 あそびば',(canVisit(1)?'メダルは 2かいに かざられるよ！ ':'ほし５こで メダル！ ')+'ほし '+HSE.star+'こ ・ あと '+(5-HSE.star%5)+'かいで メダル！');
  button(p,fittings[floorNow()][EX.active[floorNow()]][0]+' '+placeAction(floorNow()),placePlay,'mint').id='toyAction';
  const g=block(p,'','toyGrid');
  playLabels.forEach((label,j)=>pictureLabel(button(g,label,()=>mini(j)),label));
