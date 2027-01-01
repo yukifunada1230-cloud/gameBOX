@@ -1,0 +1,25 @@
+{
+  "id": "/racer/",
+  "name": "にゃんこミニレーサー",
+  "short_name": "ミニレーサー",
+  "lang": "ja",
+  "start_url": "/racer/",
+  "scope": "/racer/",
+  "display": "standalone",
+  "background_color": "#ffb526",
+  "theme_color": "#ffb526",
+  "icons": [
+    {
+      "src": "/racer/car-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/racer/car-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
